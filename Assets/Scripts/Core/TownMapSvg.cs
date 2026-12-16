@@ -13,8 +13,8 @@ namespace OfficeSupply
         public const string DefaultPath = "Docs/TownMap.svg";
 
         const float S = 4f; // pixels per metre
-        const float MinX = -112f, MaxX = 50f, MinZ = -142f, MaxZ = 72f;
-        const float Margin = 40f, LegendH = 70f;
+        const float MinX = -114f, MaxX = 52f, MinZ = -152f, MaxZ = 74f;
+        const float Margin = 40f, LegendH = 90f;
 
         static readonly Dictionary<Ground, string> GroundFill = new Dictionary<Ground, string>
         {
@@ -79,9 +79,28 @@ namespace OfficeSupply
             // Street names
             RoadName(sb, "MAIN ROAD", TownPlan.MainX, 45f, true);
             RoadName(sb, "MAIN ROAD", TownPlan.MainX, -125f, true);
+            RoadName(sb, "NORTH ROAD", -80f, TownPlan.NorthRoadZ, false);
+            RoadName(sb, "OFFICE LANE", 12f, TownPlan.OfficeLaneZ, false);
+            RoadName(sb, "MARKET LANE", 2f, TownPlan.MarketLaneZ, false);
+            RoadName(sb, "MARKET STREET", TownPlan.MarketStX, -105f, true);
+            RoadName(sb, "SOUTH ROAD", -20f, TownPlan.SouthRoadZ, false);
             RoadName(sb, "WEST STREET", TownPlan.WestStreetX, 30f, true);
             RoadName(sb, "HILL ROAD", -85f, TownPlan.HillRoadZ, false);
             RoadName(sb, "TOWN SQUARE", (TownPlan.SquareX0 + TownPlan.SquareX1) / 2f, -105f, false, "#7a5a2a", 13f);
+
+            // Fence round the town, and roadblocks where roads leave it
+            sb.Append($"<rect x=\"{F(Px(TownPlan.FenceX0))}\" y=\"{F(Py(TownPlan.FenceZ1))}\" width=\"{F((TownPlan.FenceX1 - TownPlan.FenceX0) * S)}\" height=\"{F((TownPlan.FenceZ1 - TownPlan.FenceZ0) * S)}\" fill=\"none\" stroke=\"#2f4f2f\" stroke-width=\"2.5\" stroke-dasharray=\"2 3\"/>\n");
+            foreach (var r in TownPlan.Roadblocks)
+            {
+                bool alongX = r.RunsAlongX; // the block runs along X (a north–south road crossing the north or south fence)
+                float x0 = alongX ? r.X0 : r.X0 - 0.8f, x1 = alongX ? r.X1 : r.X0 + 0.8f;
+                float z0 = alongX ? r.Z0 - 0.8f : r.Z0, z1 = alongX ? r.Z0 + 0.8f : r.Z1;
+                Rect(sb, x0, x1, z0, z1, "#d32f2f", "#ffffff");
+                float len = alongX ? x1 - x0 : z1 - z0;
+                for (float o = 1f; o < len - 0.5f; o += 2f)
+                    if (alongX) Rect(sb, x0 + o, x0 + o + 1f, z0, z1, "#ffffff", null);
+                    else Rect(sb, x0, x1, z0 + o, z0 + o + 1f, "#ffffff", null);
+            }
 
             // Where the player starts (inside the office, by the front door)
             float sx = Px(0f), sy = Py(-7.2f);
@@ -118,6 +137,8 @@ namespace OfficeSupply
             Key(GroundFill[Ground.CarPark], "Car park");
             Key(GroundFill[Ground.Pavement], "Pavement");
             Key(GroundFill[Ground.Square], "Square");
+            Key("#d32f2f", "Roadblock");
+            Key("#2f4f2f", "Fence");
 
             sb.Append("</svg>\n");
             return sb.ToString();

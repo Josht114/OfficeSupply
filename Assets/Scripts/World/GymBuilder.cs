@@ -4,19 +4,20 @@ using static OfficeSupply.Shapes;
 namespace OfficeSupply
 {
     /// <summary>
-    /// A generic "Fitness Centre" gym (18 x 24 m, 6 m tall): a full-height glass front with reception and
+    /// A generic "Fitness Centre" gym (sized by its <see cref="Placement"/>, 6 m tall): a full-height glass front with reception and
     /// cardio machines looking out, and a free-weights area at the back. Authored around its own centre
     /// with the entrance on local +Z.
     /// </summary>
     public static class GymBuilder
     {
-        public const float W = 18f, D = 24f;
-        const float H = 6f, HX = W / 2f, HZ = D / 2f;
+        const float H = 6f;
+        static float W, D, HX, HZ;
         const float DoorX0 = -1.2f, DoorX1 = 1.2f;
 
-        public static void Build(Transform parent, Vector3 center, float yaw, System.Random rng)
+        public static void Build(Transform parent, Placement plan, System.Random rng)
         {
-            var t = Group(parent, "Fitness Centre", center, yaw);
+            W = plan.W; D = plan.D; HX = W / 2f; HZ = D / 2f;
+            var t = Group(parent, "Fitness Centre", new Vector3(plan.X, 0f, plan.Z), plan.Yaw);
             var clad = Palette.Get("Gym_Cladding", new Color(0.86f, 0.87f, 0.88f), 0.3f);
             var teal = Palette.Get("Gym_Teal", new Color(0.0f, 0.55f, 0.55f), 0.45f);
             var rubber = Palette.Get("Gym_Rubber", new Color(0.16f, 0.16f, 0.17f), 0.15f);

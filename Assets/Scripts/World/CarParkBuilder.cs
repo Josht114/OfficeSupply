@@ -31,9 +31,10 @@ namespace OfficeSupply
             sign = Palette.Get("ParkingBlue", new Color(0.08f, 0.3f, 0.7f), 0.4f);
             var strip = Palette.Emissive("CarParkStrip", new Color(0.9f, 0.95f, 1f), 1.3f);
 
-            float[] bayLines = new float[10];
+            float[] bayLines = new float[(int)((Z1 - Z0 - 1f) / 2.5f) + 1];
             for (int k = 0; k < bayLines.Length; k++) bayLines[k] = Z0 + 0.5f + k * 2.5f;
-            float[] columnZ = { bayLines[0], bayLines[3], bayLines[6], bayLines[9] };
+            var columnZ = new System.Collections.Generic.List<float>();
+            for (int k = 0; k < bayLines.Length; k += 3) columnZ.Add(bayLines[k]);
             float[] columnX = { LaneB1 + 0.2f, RowW + 2.6f, RowE - 2.55f, X1 - 0.25f };
 
             for (int L = 0; L < Levels; L++)
