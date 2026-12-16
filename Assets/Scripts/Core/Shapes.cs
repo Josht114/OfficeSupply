@@ -32,6 +32,18 @@ namespace OfficeSupply
             bool collider = true)
             => Make(PrimitiveType.Sphere, parent, name, pos, size, mat, collider);
 
+        public static GameObject MeshObj(Transform parent, string name, Mesh mesh, Material mat,
+            Vector3 localPos = default, Quaternion? localRot = null)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot ?? Quaternion.identity;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return go;
+        }
+
         public static Transform Group(Transform parent, string name, Vector3 localPos = default, float yaw = 0f)
         {
             var t = new GameObject(name).transform;

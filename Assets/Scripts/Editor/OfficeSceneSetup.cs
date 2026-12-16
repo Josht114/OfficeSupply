@@ -15,15 +15,22 @@ namespace OfficeSupply.EditorTools
     {
         const string ScenePath = "Assets/Scenes/Office.unity";
         const string MaterialFolder = "Assets/Generated/Materials";
+        const string VersionFile = "Assets/Generated/SceneVersion.txt";
+
+        /// <summary>Bump when the generated content changes; the scene is rebuilt on next editor load.</summary>
+        const string SceneVersion = "2";
+
+        static bool SceneIsCurrent =>
+            File.Exists(ScenePath) && File.Exists(VersionFile) && File.ReadAllText(VersionFile).Trim() == SceneVersion;
 
         static OfficeSceneSetup()
         {
             if (Application.isBatchMode) return;
             EditorApplication.delayCall += () =>
             {
-                if (File.Exists(ScenePath) || SessionState.GetBool("OfficeSupply.AutoBuilt", false)) return;
-                SessionState.SetBool("OfficeSupply.AutoBuilt", true);
-                Debug.Log("[Office Supply] First open: generating the office scene...");
+                if (SceneIsCurrent || SessionState.GetBool("OfficeSupply.AutoBuilt.v" + SceneVersion, false)) return;
+                SessionState.SetBool("OfficeSupply.AutoBuilt.v" + SceneVersion, true);
+                Debug.Log("[Office Supply] Generated content changed: rebuilding the office scene...");
                 BuildScene();
             };
         }
@@ -52,6 +59,8 @@ namespace OfficeSupply.EditorTools
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            File.WriteAllText(VersionFile, SceneVersion);
+            AssetDatabase.ImportAsset(VersionFile);
             Debug.Log("[Office Supply] Office scene saved to " + ScenePath + ". Press Play!");
         }
 
@@ -93,6 +102,7 @@ namespace OfficeSupply.EditorTools
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            File.WriteAllText(VersionFile, SceneVersion);
         }
     }
 }
