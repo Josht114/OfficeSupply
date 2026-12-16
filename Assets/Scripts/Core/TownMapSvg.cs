@@ -1,0 +1,175 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace OfficeSupply
+{
+    /// <summary>
+    /// Draws <see cref="TownPlan"/> as a simple top-down SVG map (north up). Plain C# with no Unity types, so it runs
+    /// both in the editor (Office Supply → Export Town Map) and from the command line (Tools/TownMap).
+    /// </summary>
+    public static class TownMapSvg
+    {
+        public const string DefaultPath = "Docs/TownMap.svg";
+
+        const float S = 4f; // pixels per metre
+        const float MinX = -112f, MaxX = 50f, MinZ = -142f, MaxZ = 72f;
+        const float Margin = 40f, LegendH = 70f;
+
+        static readonly Dictionary<Ground, string> GroundFill = new Dictionary<Ground, string>
+        {
+            { Ground.Road, "#46484e" }, { Ground.Pavement, "#d4d1c9" }, { Ground.Paving, "#dcb88f" },
+            { Ground.CarPark, "#6d6f75" }, { Ground.Square, "#e8d8ba" },
+        };
+
+        static readonly Dictionary<Use, string> UseFill = new Dictionary<Use, string>
+        {
+            { Use.Office, "#4a7bd1" }, { Use.Shop, "#3d9e5f" }, { Use.Food, "#e0574a" },
+            { Use.Leisure, "#17a2a2" }, { Use.Parking, "#8e8e94" },
+        };
+
+        static string F(float v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+        static float Px(float x) => Margin + (x - MinX) * S;
+        static float Py(float z) => Margin + (MaxZ - z) * S;
+
+        public static string Render()
+        {
+            float w = (MaxX - MinX) * S + Margin * 2f, h = (MaxZ - MinZ) * S + Margin * 2f + LegendH;
+            var sb = new StringBuilder();
+            sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{F(w)}\" height=\"{F(h)}\" viewBox=\"0 0 {F(w)} {F(h)}\" font-family=\"Arial, Helvetica, sans-serif\">\n");
+            sb.Append($"<rect width=\"{F(w)}\" height=\"{F(h)}\" fill=\"#f4f1ea\"/>\n");
+            sb.Append($"<text x=\"{F(Margin)}\" y=\"26\" font-size=\"18\" font-weight=\"bold\" fill=\"#222\">Office Supply: town map</text>\n");
+            sb.Append($"<clipPath id=\"map\"><rect x=\"{F(Margin)}\" y=\"{F(Margin)}\" width=\"{F((MaxX - MinX) * S)}\" height=\"{F((MaxZ - MinZ) * S)}\"/></clipPath>\n");
+            sb.Append("<g clip-path=\"url(#map)\">\n");
+            sb.Append($"<rect x=\"{F(Margin)}\" y=\"{F(Margin)}\" width=\"{F((MaxX - MinX) * S)}\" height=\"{F((MaxZ - MinZ) * S)}\" fill=\"#86b360\"/>\n");
+
+            // Ground: roads first, then everything that sits on top of them
+            foreach (var kind in new[] { Ground.Road, Ground.CarPark, Ground.Pavement, Ground.Paving, Ground.Square })
+                foreach (var a in TownPlan.Areas)
+                    if (a.Kind == kind) Rect(sb, a.X0, a.X1, a.Z0, a.Z1, GroundFill[kind], null);
+
+            // Roundabout
+            float cx = Px(TownPlan.RoundX), cy = Py(TownPlan.RoundZ);
+            sb.Append($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(TownPlan.RoundR * S)}\" fill=\"{GroundFill[Ground.Road]}\"/>\n");
+            sb.Append($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(TownPlan.IslandR * S)}\" fill=\"#86b360\" stroke=\"#ddd\" stroke-width=\"1.5\"/>\n");
+
+            // Road centre lines and zebra crossings
+            foreach (var a in TownPlan.Areas)
+            {
+                if (a.Kind != Ground.Road) continue;
+                if (a.RunsAlongX)
+                    sb.Append($"<line x1=\"{F(Px(a.X0))}\" y1=\"{F(Py((a.Z0 + a.Z1) / 2f))}\" x2=\"{F(Px(a.X1))}\" y2=\"{F(Py((a.Z0 + a.Z1) / 2f))}\" stroke=\"#ddd\" stroke-width=\"1\" stroke-dasharray=\"8 10\"/>\n");
+                else
+                    sb.Append($"<line x1=\"{F(Px((a.X0 + a.X1) / 2f))}\" y1=\"{F(Py(a.Z0))}\" x2=\"{F(Px((a.X0 + a.X1) / 2f))}\" y2=\"{F(Py(a.Z1))}\" stroke=\"#ddd\" stroke-width=\"1\" stroke-dasharray=\"8 10\"/>\n");
+            }
+            foreach (var c in TownPlan.Crossings)
+            {
+                float half = c.crossAlongX ? (c.x == TownPlan.MainX ? TownPlan.MainW : TownPlan.ArmW) / 2f : TownPlan.ArmW / 2f;
+                for (float t = -half + 0.5f; t < half - 0.2f; t += 1f)
+                    if (c.crossAlongX) Rect(sb, c.x + t - 0.25f, c.x + t + 0.25f, c.z - 1.5f, c.z + 1.5f, "#ffffff", null);
+                    else Rect(sb, c.x - 1.5f, c.x + 1.5f, c.z + t - 0.25f, c.z + t + 0.25f, "#ffffff", null);
+            }
+
+            // Buildings
+            foreach (var b in TownPlan.Buildings)
+                Rect(sb, b.X0, b.X1, b.Z0, b.Z1, UseFill[b.Use], "#2b2b2b");
+            foreach (var b in TownPlan.Buildings)
+                Label(sb, b);
+
+            // Street names
+            RoadName(sb, "MAIN ROAD", TownPlan.MainX, 45f, true);
+            RoadName(sb, "MAIN ROAD", TownPlan.MainX, -125f, true);
+            RoadName(sb, "WEST STREET", TownPlan.WestStreetX, 30f, true);
+            RoadName(sb, "HILL ROAD", -85f, TownPlan.HillRoadZ, false);
+            RoadName(sb, "TOWN SQUARE", (TownPlan.SquareX0 + TownPlan.SquareX1) / 2f, -105f, false, "#7a5a2a", 13f);
+
+            // Where the player starts (inside the office, by the front door)
+            float sx = Px(0f), sy = Py(-7.2f);
+            sb.Append($"<circle cx=\"{F(sx)}\" cy=\"{F(sy)}\" r=\"5\" fill=\"#ffd400\" stroke=\"#222\" stroke-width=\"1.5\"/>\n");
+            sb.Append($"<text x=\"{F(sx + 8)}\" y=\"{F(sy + 4)}\" font-size=\"10\" fill=\"#111\" font-weight=\"bold\">START</text>\n");
+            sb.Append("</g>\n");
+            sb.Append($"<rect x=\"{F(Margin)}\" y=\"{F(Margin)}\" width=\"{F((MaxX - MinX) * S)}\" height=\"{F((MaxZ - MinZ) * S)}\" fill=\"none\" stroke=\"#333\" stroke-width=\"1.5\"/>\n");
+
+            // North arrow and scale bar
+            float nx = Margin + (MaxX - MinX) * S - 24f, ny = Margin + 16f;
+            sb.Append($"<polygon points=\"{F(nx)},{F(ny - 10)} {F(nx - 8)},{F(ny + 12)} {F(nx)},{F(ny + 6)} {F(nx + 8)},{F(ny + 12)}\" fill=\"#222\"/>\n");
+            sb.Append($"<text x=\"{F(nx)}\" y=\"{F(ny + 26)}\" font-size=\"12\" text-anchor=\"middle\" font-weight=\"bold\" fill=\"#222\">N</text>\n");
+            float by = Margin + (MaxZ - MinZ) * S + 22f;
+            sb.Append($"<rect x=\"{F(Margin)}\" y=\"{F(by)}\" width=\"{F(25 * S)}\" height=\"5\" fill=\"#222\"/>\n");
+            sb.Append($"<rect x=\"{F(Margin + 25 * S)}\" y=\"{F(by)}\" width=\"{F(25 * S)}\" height=\"5\" fill=\"#fff\" stroke=\"#222\"/>\n");
+            sb.Append($"<text x=\"{F(Margin)}\" y=\"{F(by + 18)}\" font-size=\"11\" fill=\"#222\">0</text>\n");
+            sb.Append($"<text x=\"{F(Margin + 50 * S)}\" y=\"{F(by + 18)}\" font-size=\"11\" text-anchor=\"middle\" fill=\"#222\">50 m</text>\n");
+
+            // Legend
+            float lx = Margin + 60 * S, ly = by - 4f;
+            void Key(string colour, string text)
+            {
+                sb.Append($"<rect x=\"{F(lx)}\" y=\"{F(ly)}\" width=\"14\" height=\"14\" fill=\"{colour}\" stroke=\"#333\" stroke-width=\"0.8\"/>\n");
+                sb.Append($"<text x=\"{F(lx + 19)}\" y=\"{F(ly + 11)}\" font-size=\"11\" fill=\"#222\">{text}</text>\n");
+                lx += 30f + text.Length * 6.2f;
+                if (lx > Margin + (MaxX - MinX) * S - 90f) { lx = Margin + 60 * S; ly += 22f; }
+            }
+            Key(UseFill[Use.Office], "Offices");
+            Key(UseFill[Use.Shop], "Shops");
+            Key(UseFill[Use.Food], "Food &amp; drink");
+            Key(UseFill[Use.Leisure], "Leisure");
+            Key(UseFill[Use.Parking], "Parking");
+            Key(GroundFill[Ground.Road], "Road");
+            Key(GroundFill[Ground.CarPark], "Car park");
+            Key(GroundFill[Ground.Pavement], "Pavement");
+            Key(GroundFill[Ground.Square], "Square");
+
+            sb.Append("</svg>\n");
+            return sb.ToString();
+        }
+
+        public static void Write(string path)
+        {
+            var dir = System.IO.Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir)) System.IO.Directory.CreateDirectory(dir);
+            System.IO.File.WriteAllText(path, Render());
+        }
+
+        static void Rect(StringBuilder sb, float x0, float x1, float z0, float z1, string fill, string stroke)
+        {
+            sb.Append($"<rect x=\"{F(Px(x0))}\" y=\"{F(Py(z1))}\" width=\"{F((x1 - x0) * S)}\" height=\"{F((z1 - z0) * S)}\" fill=\"{fill}\"");
+            if (stroke != null) sb.Append($" stroke=\"{stroke}\" stroke-width=\"1\"");
+            sb.Append("/>\n");
+        }
+
+        /// <summary>Writes a building's name inside its footprint, wrapping words and shrinking the text to fit.</summary>
+        static void Label(StringBuilder sb, Placement b)
+        {
+            if (string.IsNullOrEmpty(b.Label)) return;
+            float wPx = (b.X1 - b.X0) * S - 4f, hPx = (b.Z1 - b.Z0) * S - 4f;
+            string text = b.Label.ToUpperInvariant().Replace("&", "&amp;");
+            var words = text.Split(' ');
+            int longest = 1;
+            foreach (var word in words) longest = System.Math.Max(longest, word.Replace("&amp;", "&").Length);
+            float size = System.Math.Min(14f, System.Math.Min(wPx / (longest * 0.62f), hPx / (words.Length * 1.15f)));
+            if (size < 5f) size = 5f;
+            // Put words on one line when they fit
+            var lines = new List<string>();
+            string line = "";
+            foreach (var word in words)
+            {
+                string tryLine = line.Length == 0 ? word : line + " " + word;
+                if (tryLine.Replace("&amp;", "&").Length * size * 0.62f <= wPx) line = tryLine;
+                else { if (line.Length > 0) lines.Add(line); line = word; }
+            }
+            if (line.Length > 0) lines.Add(line);
+            float cx = Px((b.X0 + b.X1) / 2f), cy = Py((b.Z0 + b.Z1) / 2f) - (lines.Count - 1) * size * 0.55f + size * 0.35f;
+            sb.Append($"<text x=\"{F(cx)}\" y=\"{F(cy)}\" font-size=\"{F(size)}\" text-anchor=\"middle\" fill=\"#fff\" font-weight=\"bold\">");
+            for (int i = 0; i < lines.Count; i++)
+                sb.Append($"<tspan x=\"{F(cx)}\" dy=\"{(i == 0 ? "0" : F(size * 1.1f))}\">{lines[i]}</tspan>");
+            sb.Append("</text>\n");
+        }
+
+        static void RoadName(StringBuilder sb, string name, float x, float z, bool vertical, string colour = "#f0f0f0", float size = 11f)
+        {
+            float px = Px(x), py = Py(z);
+            string rot = vertical ? $" transform=\"rotate(-90 {F(px)} {F(py)})\"" : "";
+            sb.Append($"<text x=\"{F(px)}\" y=\"{F(py + size * 0.35f)}\" font-size=\"{F(size)}\" text-anchor=\"middle\" fill=\"{colour}\" font-weight=\"bold\" letter-spacing=\"2\"{rot}>{name}</text>\n");
+        }
+    }
+}

@@ -1,38 +1,21 @@
 using System.Collections.Generic;
 using UnityEngine;
 using static OfficeSupply.Shapes;
+using P = OfficeSupply.TownPlan;
 
 namespace OfficeSupply
 {
     /// <summary>
-    /// Town layout, following the aerial photo (north = +Z, east = +X). A main road runs north–south down
-    /// the west edge. A side road leaves it eastwards to a roundabout, which has three more arms:
-    ///
-    ///   north arm: supermarket and its car park to the west, the office and its car parks to the east;
-    ///   east arm:  runs past the office's front door, with the gym and the multi-storey car park south of it,
-    ///              then turns north into the office's tree-lined car park;
-    ///   south arm: the burger restaurant and the coffee shop (both drive-thrus) to the west, a car park to the east.
+    /// Builds the town outside the office from <see cref="TownPlan"/>: the ground (roads, pavements, car parks,
+    /// the square), the buildings placed on it, and the street furniture, trees and skyline.
     ///
     /// Ground levels: pavements/floors at y = 0, car parks at y = -0.06, roads at y = -0.12, grass at y = -0.15.
     /// </summary>
     public static class OutsideBuilder
     {
         public const float RoadY = -0.12f, LotY = -0.06f;
-        const float ArmW = 7f, MainW = 9f, Walk = 2f;
-        const float MainX = -60f;                          // main road centre line
-        static readonly Vector2 C = new Vector2(-18f, -19f); // roundabout centre (x, z)
-        const float RoundR = 9f, IslandR = 4f;
-        const float SpurX = 40f, SpurEndZ = 24f;           // east arm turns north here
-        const float RoadMin = -110f, RoadMax = 70f;
 
-        // Derived road edges
-        const float NsW = -21.5f, NsE = -14.5f;            // north/south arms (x)
-        const float EwS = -22.5f, EwN = -15.5f;            // west/east arms (z)
-        const float MainW0 = MainX - MainW / 2f, MainE = MainX + MainW / 2f;
-        const float SpurW = SpurX - ArmW / 2f, SpurE = SpurX + ArmW / 2f;
-        const float Clip = 8.5f;                           // pavements stop this far from the roundabout centre
-
-        static Material pavement, paving, asphalt, lot, paint, grass;
+        static Material pavement, paving, asphalt, lot, paint, grass, squareStone;
         static readonly List<Rect> occupied = new List<Rect>();
 
         public static void Build(Transform parent, System.Random rng)
@@ -42,185 +25,148 @@ namespace OfficeSupply
             grass = Palette.Get("Grass", new Color(0.3f, 0.48f, 0.2f), 0.08f);
             pavement = Palette.Get("Pavement", new Color(0.68f, 0.67f, 0.64f), 0.2f);
             paving = Palette.Get("PathPaving", new Color(0.72f, 0.58f, 0.46f), 0.2f);
+            squareStone = Palette.Get("SquareStone", new Color(0.8f, 0.76f, 0.68f), 0.2f);
             asphalt = Palette.Get("Asphalt", new Color(0.17f, 0.17f, 0.19f), 0.3f);
             lot = Palette.Get("LotAsphalt", new Color(0.24f, 0.24f, 0.26f), 0.25f);
             paint = Palette.Get("LinePaint", new Color(0.95f, 0.95f, 0.92f), 0.3f);
 
-            Box(t, "Grass", new Vector3(0f, -0.25f, 0f), new Vector3(400f, 0.2f, 400f), grass);
-            Roads(Group(t, "Roads"));
-            Pavements(Group(t, "Pavements"));
+            Box(t, "Grass", new Vector3(-40f, -0.25f, -40f), new Vector3(450f, 0.2f, 450f), grass);
+            Ground(Group(t, "Ground"));
+            Roundabout(Group(t, "Roundabout"));
+            Crossings(Group(t, "Crossings"));
             SupermarketPlot(Group(t, "Supermarket Plot"), rng);
             OfficePlot(Group(t, "Office Plot"), rng);
             GymPlot(Group(t, "Gym Plot"), rng);
             DriveThrus(Group(t, "Drive Thrus"));
+            WestSide(Group(t, "West Side"), rng);
+            TownSquare(Group(t, "Town Square"), rng);
             StreetLights(Group(t, "Street Lights"));
 
-            // Buildings placed by this layout
-            SupermarketBuilder.Build(parent, rng, new Vector3(-40f, 0f, 16f), 180f);
-            Occupy(-51.2f, -28.8f, 8f, 24f);
-            FastFoodBuilder.Build(parent, new Vector3(-38f, 0f, -36f), 0f);
-            FastFoodBuilder.PoleSign(parent, new Vector3(-52.8f, -0.15f, -36f), 90f);
-            CoffeeShopBuilder.Build(parent, new Vector3(-34f, 0f, -60f), -90f);
-            GymBuilder.Build(parent, new Vector3(1f, 0f, -38f), 0f, rng);
-            Occupy(-8f, 10f, -50f, -26f);
-            Occupy(CarParkBuilder.X0, CarParkBuilder.X1, CarParkBuilder.Z0, CarParkBuilder.Z1);
-            Occupy(-12.2f, 12.2f, -9.2f, 9.2f); // office
+            // Buildings
+            SupermarketBuilder.Build(parent, rng, Pos(P.Supermarket), P.Supermarket.Yaw);
+            FastFoodBuilder.Build(parent, Pos(P.Burger), P.Burger.Yaw);
+            FastFoodBuilder.PoleSign(parent, new Vector3(-52.8f, 0f, -36f), 90f);
+            CoffeeShopBuilder.Build(parent, Pos(P.Coffee), P.Coffee.Yaw);
+            GymBuilder.Build(parent, Pos(P.Gym), P.Gym.Yaw, rng);
+            TowerBuilder.Build(parent, P.Tower, rng);
+            RooftopCarParkBuilder.Build(parent, rng);
+            var shops = Group(parent, "Shops");
+            foreach (var shop in P.Shops)
+                ShopUnitBuilder.Build(shops, shop, rng);
+            foreach (var b in P.Buildings)
+                Occupy(b.X0, b.X1, b.Z0, b.Z1);
+            Occupy(P.RoofParkRampX0, P.RoofParkX1, P.RoofParkZ0, P.RoofParkZ1);
 
             // A few cars on the roads
-            Props.Car(t, new Vector3(MainX - 2.2f, RoadY, -30f), 180f, Props.RandomCarColor(rng));
-            Props.Car(t, new Vector3(MainX + 2.2f, RoadY, 22f), 0f, Props.RandomCarColor(rng));
-            Props.Car(t, new Vector3(MainX + 2.2f, RoadY, -75f), 0f, Props.RandomCarColor(rng));
-            Props.Car(t, new Vector3(8f, RoadY, C.y - 1.75f), 90f, Props.RandomCarColor(rng));
-            Props.Car(t, new Vector3(C.x - 1.75f, RoadY, 30f), 180f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.MainX - 2.2f, RoadY, -30f), 180f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.MainX + 2.2f, RoadY, 22f), 0f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.MainX + 2.2f, RoadY, -75f), 0f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.MainX - 2.2f, RoadY, -128f), 180f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(8f, RoadY, P.RoundZ - 1.75f), 90f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.RoundX - 1.75f, RoadY, 30f), 180f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(-82f, RoadY, P.HillRoadZ + 1.75f), -90f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.WestStreetX + 1.75f, RoadY, 10f), 0f, Props.RandomCarColor(rng));
 
             ScatterTrees(t, rng);
             Skyline(t, rng);
         }
 
-        // ------------------------------------------------------------------ helpers
+        static Vector3 Pos(Placement p) => new Vector3(p.X, 0f, p.Z);
+
+        // ------------------------------------------------------------------ ground
         static void Occupy(float x0, float x1, float z0, float z1) => occupied.Add(Rect.MinMaxRect(x0, z0, x1, z1));
 
-        /// <summary>A flat slab whose top is at <paramref name="topY"/>.</summary>
-        static void Slab(Transform t, string name, float x0, float x1, float z0, float z1, Material mat, float topY = 0f)
+        static void Ground(Transform t)
         {
-            Box(t, name, new Vector3((x0 + x1) / 2f, topY - 0.075f, (z0 + z1) / 2f), new Vector3(x1 - x0, 0.15f, z1 - z0), mat);
-            Occupy(x0, x1, z0, z1);
-        }
-
-        static void Walkway(Transform t, float x0, float x1, float z0, float z1) => Slab(t, "Pavement", x0, x1, z0, z1, pavement);
-        static void Lot(Transform t, float x0, float x1, float z0, float z1) => Slab(t, "CarPark", x0, x1, z0, z1, lot, LotY);
-
-        /// <summary>
-        /// A north–south pavement from z0 to z1, broken by dropped kerbs (car park entrances) given as
-        /// (from, to) pairs in z. The gaps are filled at car park level.
-        /// </summary>
-        static void WalkZ(Transform t, float x0, float x1, float z0, float z1, params Vector2[] gaps)
-        {
-            float z = z0;
-            foreach (var g in gaps)
+            foreach (var a in P.Areas)
             {
-                Walkway(t, x0, x1, z, g.x);
-                Lot(t, x0, x1, g.x, g.y);
-                z = g.y;
+                Material mat; float top;
+                switch (a.Kind)
+                {
+                    case global::OfficeSupply.Ground.Road: mat = asphalt; top = RoadY; break;
+                    case global::OfficeSupply.Ground.CarPark: mat = lot; top = LotY; break;
+                    case global::OfficeSupply.Ground.Paving: mat = paving; top = 0f; break;
+                    case global::OfficeSupply.Ground.Square: mat = squareStone; top = 0f; break;
+                    default: mat = pavement; top = 0f; break;
+                }
+                float thick = a.Kind == global::OfficeSupply.Ground.Road ? 0.1f : 0.15f;
+                Box(t, a.Name, new Vector3((a.X0 + a.X1) / 2f, top - thick / 2f, (a.Z0 + a.Z1) / 2f), new Vector3(a.X1 - a.X0, thick, a.Z1 - a.Z0), mat);
+                Occupy(a.X0, a.X1, a.Z0, a.Z1);
+                if (a.Kind == global::OfficeSupply.Ground.Road) CentreDashes(t, a);
             }
-            Walkway(t, x0, x1, z, z1);
         }
 
-        /// <summary>An east–west pavement from x0 to x1 with dropped kerbs at the (from, to) x ranges.</summary>
-        static void WalkX(Transform t, float z0, float z1, float x0, float x1, params Vector2[] gaps)
+        static bool NearRoundabout(float x, float z) => new Vector2(x - P.RoundX, z - P.RoundZ).magnitude < P.RoundR + 1.5f;
+
+        /// <summary>Dashed centre line, left out at junctions, crossings and the roundabout.</summary>
+        static void CentreDashes(Transform t, Area road)
         {
-            float x = x0;
-            foreach (var g in gaps)
+            float cx = (road.X0 + road.X1) / 2f, cz = (road.Z0 + road.Z1) / 2f;
+            float from = road.RunsAlongX ? road.X0 : road.Z0, to = road.RunsAlongX ? road.X1 : road.Z1;
+            for (float v = from + 2f; v < to - 2f; v += 6f)
             {
-                Walkway(t, x, g.x, z0, z1);
-                Lot(t, g.x, g.y, z0, z1);
-                x = g.y;
+                float x = road.RunsAlongX ? v : cx, z = road.RunsAlongX ? cz : v;
+                if (NearRoundabout(x, z)) continue;
+                bool skip = false;
+                foreach (var other in P.Areas)
+                    if (other != road && other.Kind == global::OfficeSupply.Ground.Road && other.Contains(x, z, 2f)) { skip = true; break; }
+                foreach (var c in P.Crossings)
+                    if (Mathf.Abs(c.x - x) < 5f && Mathf.Abs(c.z - z) < 3.5f) skip = true;
+                if (skip) continue;
+                var size = road.RunsAlongX ? new Vector3(3f, 0.01f, 0.15f) : new Vector3(0.15f, 0.01f, 3f);
+                Box(t, "CentreDash", new Vector3(x, RoadY + 0.005f, z), size, paint, false);
             }
-            Walkway(t, x, x1, z0, z1);
         }
 
-        static bool NearRoundabout(float x, float z) => new Vector2(x - C.x, z - C.y).magnitude < RoundR + 1.5f;
-
-        // ------------------------------------------------------------------ roads
-        static void Roads(Transform t)
+        static void Roundabout(Transform t)
         {
-            RoadZ(t, MainX, MainW, RoadMin, RoadMax);
-            RoadX(t, C.y, ArmW, MainE, C.x - 7f);                   // west arm
-            RoadZ(t, C.x, ArmW, C.y + 7f, RoadMax);                 // north arm
-            RoadZ(t, C.x, ArmW, RoadMin, C.y - 7f);                 // south arm
-            RoadX(t, C.y, ArmW, C.x + 7f, SpurE);                   // east arm (to the far side of the spur)
-            RoadZ(t, SpurX, ArmW, EwN, SpurEndZ);                   // spur north into the office car park
-
-            // Roundabout: the disc sits a hair above the arms so their ends don't flicker through it
-            Cyl(t, "Roundabout", new Vector3(C.x, RoadY - 0.046f, C.y), RoundR * 2f, 0.1f, asphalt);
-            Occupy(C.x - RoundR, C.x + RoundR, C.y - RoundR, C.y + RoundR);
+            // The disc sits a hair above the arms so their ends don't flicker through it
+            Cyl(t, "Roundabout", new Vector3(P.RoundX, RoadY - 0.046f, P.RoundZ), P.RoundR * 2f, 0.1f, asphalt);
+            Occupy(P.RoundX - P.RoundR, P.RoundX + P.RoundR, P.RoundZ - P.RoundR, P.RoundZ + P.RoundR);
             var kerb = Palette.Get("Kerb", new Color(0.75f, 0.74f, 0.72f), 0.2f);
-            Cyl(t, "IslandKerb", new Vector3(C.x, 0f, C.y), IslandR * 2f + 0.4f, 0.25f, kerb);
-            Cyl(t, "Island", new Vector3(C.x, 0.005f, C.y), IslandR * 2f, 0.26f, grass, false);
-            Props.Tree(t, new Vector3(C.x, 0.13f, C.y), 1.1f, new System.Random(7));
-            for (int k = 0; k < 24; k++)
+            Cyl(t, "IslandKerb", new Vector3(P.RoundX, 0f, P.RoundZ), P.IslandR * 2f + 0.4f, 0.25f, kerb);
+            Cyl(t, "Island", new Vector3(P.RoundX, 0.005f, P.RoundZ), P.IslandR * 2f, 0.26f, grass, false);
+            Props.Tree(t, new Vector3(P.RoundX, 0.13f, P.RoundZ), 1.1f, new System.Random(7));
+            for (int k = 0; k < 24; k += 2)
             {
-                float a = k * Mathf.PI * 2f / 24f, r = (RoundR + IslandR) / 2f + 0.3f;
-                if (k % 2 == 0)
-                    Box(t, "RingDash", new Vector3(C.x + Mathf.Cos(a) * r, RoadY + 0.009f, C.y + Mathf.Sin(a) * r),
-                        new Vector3(0.15f, 0.01f, 1.4f), paint, false, Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f));
+                float a = k * Mathf.PI * 2f / 24f, r = (P.RoundR + P.IslandR) / 2f + 0.3f;
+                Box(t, "RingDash", new Vector3(P.RoundX + Mathf.Cos(a) * r, RoadY + 0.009f, P.RoundZ + Mathf.Sin(a) * r),
+                    new Vector3(0.15f, 0.01f, 1.4f), paint, false, Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f));
             }
-
-            // Zebra crossings: office front ↔ gym over the east arm, and supermarket ↔ office over the north arm
-            for (int k = 0; k < 7; k++)
-                Box(t, "Zebra", new Vector3(-3.2f, RoadY + 0.006f, EwS + 0.5f + k), new Vector3(3f, 0.01f, 0.5f), paint, false);
-            CrossingBeacon(t, new Vector3(-5.2f, 0f, EwN + 1.5f));
-            CrossingBeacon(t, new Vector3(-1.2f, 0f, EwS - 1.5f));
-            for (int k = 0; k < 7; k++)
-                Box(t, "Zebra", new Vector3(NsW + 0.5f + k, RoadY + 0.006f, 2f), new Vector3(0.5f, 0.01f, 3f), paint, false);
-            CrossingBeacon(t, new Vector3(NsW - 1f, 0f, 0f));
-            CrossingBeacon(t, new Vector3(NsE + 1f, 0f, 4f));
         }
 
-        static bool SkipDash(float x, float z)
-            => NearRoundabout(x, z)
-               || (Mathf.Abs(x - (-3.2f)) < 2.5f && z < EwN && z > EwS)       // zebra on the east arm
-               || (Mathf.Abs(z - 2f) < 2.5f && x > NsW && x < NsE)            // zebra on the north arm
-               || (x > SpurW - 1f && z < EwN + 1f)                           // spur corner
-               || (Mathf.Abs(x - MainX) < 1f && z > EwS - 1f && z < EwN + 1f); // junction with the west arm
-
-        /// <summary>A road running north–south.</summary>
-        static void RoadZ(Transform t, float x, float w, float z0, float z1)
+        static void Crossings(Transform t)
         {
-            Box(t, "Road", new Vector3(x, RoadY - 0.05f, (z0 + z1) / 2f), new Vector3(w, 0.1f, z1 - z0), asphalt);
-            Occupy(x - w / 2f, x + w / 2f, z0, z1);
-            for (float z = z0 + 2f; z < z1 - 2f; z += 6f)
-                if (!SkipDash(x, z))
-                    Box(t, "CentreDash", new Vector3(x, RoadY + 0.005f, z), new Vector3(0.15f, 0.01f, 3f), paint, false);
+            foreach (var c in P.Crossings)
+            {
+                float width = P.ArmW;
+                foreach (var a in P.Areas)
+                    if (a.Kind == global::OfficeSupply.Ground.Road && a.Contains(c.x, c.z))
+                        width = c.crossAlongX ? a.X1 - a.X0 : a.Z1 - a.Z0;
+                float half = width / 2f;
+                for (float o = -half + 0.5f; o < half - 0.2f; o += 1f)
+                {
+                    if (c.crossAlongX)
+                        Box(t, "Zebra", new Vector3(c.x + o, RoadY + 0.006f, c.z), new Vector3(0.5f, 0.01f, 3f), paint, false);
+                    else
+                        Box(t, "Zebra", new Vector3(c.x, RoadY + 0.006f, c.z + o), new Vector3(3f, 0.01f, 0.5f), paint, false);
+                }
+                if (c.crossAlongX)
+                {
+                    CrossingBeacon(t, new Vector3(c.x - half - 1f, 0f, c.z - 2f));
+                    CrossingBeacon(t, new Vector3(c.x + half + 1f, 0f, c.z + 2f));
+                }
+                else
+                {
+                    CrossingBeacon(t, new Vector3(c.x - 2f, 0f, c.z + half + 1.5f));
+                    CrossingBeacon(t, new Vector3(c.x + 2f, 0f, c.z - half - 1.5f));
+                }
+            }
         }
 
-        /// <summary>A road running east–west.</summary>
-        static void RoadX(Transform t, float z, float w, float x0, float x1)
-        {
-            Box(t, "Road", new Vector3((x0 + x1) / 2f, RoadY - 0.05f, z), new Vector3(x1 - x0, 0.1f, w), asphalt);
-            Occupy(x0, x1, z - w / 2f, z + w / 2f);
-            for (float x = x0 + 2f; x < x1 - 2f; x += 6f)
-                if (!SkipDash(x, z))
-                    Box(t, "CentreDash", new Vector3(x, RoadY + 0.005f, z), new Vector3(3f, 0.01f, 0.15f), paint, false);
-        }
-
-        // ------------------------------------------------------------------ pavements along the roads
-        static void Pavements(Transform t)
-        {
-            // Main road
-            WalkZ(t, MainW0 - Walk, MainW0, RoadMin, RoadMax);
-            WalkZ(t, MainE, MainE + Walk, RoadMin, EwS);
-            WalkZ(t, MainE, MainE + Walk, EwN, RoadMax);
-
-            // West arm
-            WalkX(t, EwN, EwN + Walk, MainE + Walk, C.x - Clip);
-            WalkX(t, EwS - Walk, EwS, MainE + Walk, C.x - Clip);
-
-            // North arm: supermarket car park entrance on the west, office car park entrance on the east
-            WalkZ(t, NsW - Walk, NsW, C.y + Clip, RoadMax, new Vector2(-7f, -3f));
-            WalkZ(t, NsE, -12.2f, C.y + Clip, RoadMax, new Vector2(16f, 20f));
-
-            // South arm: two drive-thrus on the west, a car park on the east
-            WalkZ(t, NsW - Walk, NsW, RoadMin, C.y - Clip,
-                new Vector2(-66f, -62f), new Vector2(-58f, -54f), new Vector2(-44f, -40f), new Vector2(-33f, -29f));
-            WalkZ(t, NsE, NsE + Walk, RoadMin, C.y - Clip, new Vector2(-61f, -58f));
-
-            // East arm: the multi-storey car park entrance on the south side
-            WalkX(t, EwN, EwN + Walk, C.x + Clip, SpurW);
-            WalkX(t, EwS - Walk, EwS, C.x + Clip, SpurE + Walk, new Vector2(CarParkBuilder.X0, CarParkBuilder.X0 + 6f));
-
-            // Spur: entrances into the tree-lined car park's two aisles
-            WalkZ(t, SpurW - Walk, SpurW, EwN + Walk, SpurEndZ, new Vector2(-8f, -3f), new Vector2(10f, 15f));
-            WalkZ(t, SpurE, SpurE + Walk, EwN, SpurEndZ);
-            Walkway(t, SpurW - Walk, SpurE + Walk, SpurEndZ, SpurEndZ + Walk);
-        }
-
-        // ------------------------------------------------------------------ plots
-        /// <summary>Supermarket (x -51.2..-28.8, z 8..24, entrance south) and its car park in front.</summary>
+        // ------------------------------------------------------------------ plots (details on top of the ground)
         static void SupermarketPlot(Transform t, System.Random rng)
         {
-            Walkway(t, -51.2f, NsW - Walk, 3.5f, 8f);  // apron in front of the doors
-            Lot(t, -51.2f, NsW - Walk, EwN + Walk, 3.5f);
             Props.ParkingRow(t, -50.5f, 9, -11f, 5f, LotY, 180f, 0.6f, rng);
             Props.ParkingRow(t, -50.5f, 9, 0.5f, 5f, LotY, 0f, 0.6f, rng);
             Box(t, "AisleArrow", new Vector3(-25.5f, LotY + 0.006f, -5f), new Vector3(2.5f, 0.01f, 0.3f), paint, false);
@@ -228,14 +174,8 @@ namespace OfficeSupply
                 Props.Tree(t, new Vector3(x, -0.15f, 27f), 0.9f, rng);
         }
 
-        /// <summary>The office's front plaza, its car park to the north and the tree-lined car park to the east.</summary>
         static void OfficePlot(Transform t, System.Random rng)
         {
-            const float ox = 12.2f, oz = 9.2f;
-            Slab(t, "Plaza", -ox, ox, EwN + Walk, -oz, paving);
-            Walkway(t, -ox, ox, oz, 11f);
-            Walkway(t, ox, 14f, EwN + Walk, 11f);
-
             foreach (float x in new[] { -9.5f, -7f, 4f, 6.5f })
                 Props.Bench(t, new Vector3(x, 0f, -12.6f), 180f);
             Props.Bin(t, new Vector3(-5.6f, 0f, -12.9f), new Color(0.15f, 0.3f, 0.2f));
@@ -248,13 +188,8 @@ namespace OfficeSupply
             }
             BusStop(t, new Vector3(5f, 0f, -15.3f), 180f);
 
-            // North car park
-            Lot(t, -ox, 14f, 11f, 26f);
             Props.ParkingRow(t, -11.5f, 10, 13.5f, 5f, LotY, 180f, 0.7f, rng);
             Props.ParkingRow(t, -11.5f, 10, 23.5f, 5f, LotY, 0f, 0.6f, rng);
-
-            // Tree-lined car park east of the office, reached from the spur
-            Lot(t, 14f, SpurW - Walk, EwN + Walk, 26f);
             Props.ParkingRow(t, 15f, 7, -11f, 5f, LotY, 180f, 0.6f, rng);
             Props.ParkingRow(t, 15f, 7, 0f, 5f, LotY, 0f, 0.6f, rng);
             Props.ParkingRow(t, 15f, 7, 7f, 5f, LotY, 180f, 0.6f, rng);
@@ -268,73 +203,144 @@ namespace OfficeSupply
                 Props.Tree(t, new Vector3(x, -0.15f, 28f), 0.9f, rng);
         }
 
-        /// <summary>Gym (x -8..10, z -50..-26), the multi-storey car park beside it and a car park to the south.</summary>
         static void GymPlot(Transform t, System.Random rng)
         {
-            Walkway(t, C.x + Clip, CarParkBuilder.X0, -26f, EwS - Walk);      // gym forecourt
-            Walkway(t, CarParkBuilder.X0 + 6f, CarParkBuilder.X1 + 1.5f, -26f, EwS - Walk);
-            Lot(t, CarParkBuilder.X0, CarParkBuilder.X0 + 6f, -26f, EwS - Walk); // drive into the car park
-            Walkway(t, 10f, CarParkBuilder.X0, -50f, -26f);                    // path between gym and car park
-            Walkway(t, CarParkBuilder.X1, CarParkBuilder.X1 + 1.5f, -50f, -26f);
-            Walkway(t, NsE + Walk, CarParkBuilder.X1 + 1.5f, -52f, -50f);      // path behind both
-
-            Lot(t, NsE + Walk, 12f, -67f, -52f);
             Props.ParkingRow(t, -11.5f, 9, -54.5f, 5f, LotY, 0f, 0.6f, rng);
             Props.ParkingRow(t, -11.5f, 9, -64.5f, 5f, LotY, 180f, 0.6f, rng);
             for (float z = -48f; z <= -30f; z += 6f)
                 Props.Tree(t, new Vector3(-10.3f, -0.15f, z), 0.8f, rng);
         }
 
-        /// <summary>Drive-thru lanes around the burger restaurant and the coffee shop, plus the café terrace.</summary>
         static void DriveThrus(Transform t)
         {
-            // Burger restaurant: building x -48..-28, z -44..-28; lane 4 m wide all round, entered from the south arm
-            float e = NsW - Walk; // -23.5
-            Lot(t, -52f, e, -28f, EwS - Walk);
-            Lot(t, -52f, e, -48f, -44f);
-            Lot(t, -52f, -48f, -44f, -28f);
-            Lot(t, -28f, e, -44f, -28f);
             for (int k = 0; k < 6; k++)
                 Box(t, "Zebra", new Vector3(-34f, LotY + 0.006f, -27.75f + k * 0.6f), new Vector3(2.4f, 0.01f, 0.3f), paint, false);
-            Walkway(t, -52f, e, -50.5f, -48f);
             Label(t, "LaneText", "DRIVE THRU", new Vector3(-25.75f, LotY + 0.01f, -36f), 0f, 0.05f, paint.color).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-
-            // Coffee shop: building x -38.5..-29.5, z -66..-54 (front faces west onto the terrace)
-            Lot(t, -42.5f, e, -54f, -50.5f);
-            Lot(t, -42.5f, e, -70f, -66f);
-            Lot(t, -42.5f, -38.5f, -66f, -54f);
-            Lot(t, -29.5f, e, -66f, -54f);
             for (int k = 0; k < 6; k++)
                 Box(t, "Zebra", new Vector3(-42.25f + k * 0.6f, LotY + 0.006f, -62.8f), new Vector3(0.3f, 0.01f, 2.2f), paint, false);
-            Slab(t, "Terrace", MainE + Walk, -42.5f, -70f, -50.5f, paving);
-            Walkway(t, MainE + Walk, -52f, -50.5f, EwS - Walk); // between the main road and the burger lane
-            Occupy(-38.5f, -29.5f, -66f, -54f);
-            Occupy(-48f, -28f, -44f, -28f);
+        }
+
+        /// <summary>Tower car park, the service yard behind the shops, and planting along West Street.</summary>
+        static void WestSide(Transform t, System.Random rng)
+        {
+            const float lotX = -91.25f; // bays across the tower car park, cars nose-in towards the tower
+            foreach (var (z0, z1) in new[] { (-35.5f, -21f), (-15f, 1.5f) })
+                for (float z = z0; z + 2.5f <= z1; z += 2.5f)
+                {
+                    Box(t, "BayLine", new Vector3(lotX, LotY + 0.006f, z), new Vector3(5f, 0.01f, 0.08f), paint, false);
+                    if (rng.NextDouble() < 0.6)
+                        Props.Car(t, new Vector3(lotX, LotY, z + 1.25f), 90f, Props.RandomCarColor(rng));
+                }
+
+            // Service yard: bins, a skip and a parked van-sized car
+            var skip = Palette.Get("Skip", new Color(0.85f, 0.55f, 0.1f), 0.3f);
+            Box(t, "Skip", new Vector3(-90f, 0.7f, 20f), new Vector3(2f, 1.4f, 3.8f), skip);
+            for (int i = 0; i < 4; i++)
+                Box(t, "Wheelie bin", new Vector3(-81.2f, 0.55f, 8f + i * 12.5f), new Vector3(0.8f, 1.1f, 0.8f),
+                    Palette.Get("BinBlack", new Color(0.12f, 0.12f, 0.13f), 0.3f));
+            Props.Car(t, new Vector3(-87f, LotY, 44f), 180f, Props.RandomCarColor(rng));
+
+            for (float z = -30f; z <= 60f; z += 9f)
+                Props.Tree(t, new Vector3(P.WsW - P.Walk - 2f, -0.15f, z), 0.9f, rng);
+        }
+
+        /// <summary>The town square: patterned paving, a sculpture, trees, benches and a phone box.</summary>
+        static void TownSquare(Transform t, System.Random rng)
+        {
+            var brick = Palette.Get("BrickPaving", new Color(0.62f, 0.3f, 0.22f), 0.25f);
+            const float gx0 = -42f, gx1 = -9f, gz0 = -118f, gz1 = -92f, line = 0.35f;
+            for (int i = 0; i <= 3; i++)
+            {
+                float x = Mathf.Lerp(gx0, gx1, i / 3f);
+                Box(t, "PavingLine", new Vector3(x, 0.004f, (gz0 + gz1) / 2f), new Vector3(line, 0.008f, gz1 - gz0), brick, false);
+            }
+            for (int i = 0; i <= 4; i++)
+            {
+                float z = Mathf.Lerp(gz0, gz1, i / 4f);
+                Box(t, "PavingLine", new Vector3((gx0 + gx1) / 2f, 0.004f, z), new Vector3(gx1 - gx0 + line, 0.008f, line), brick, false);
+            }
+            Box(t, "PavingBorder", new Vector3((gx0 + gx1) / 2f, 0.003f, gz1 + 1.2f), new Vector3(gx1 - gx0 + 3f, 0.006f, line), brick, false);
+            Box(t, "PavingBorder", new Vector3((gx0 + gx1) / 2f, 0.003f, gz0 - 1.2f), new Vector3(gx1 - gx0 + 3f, 0.006f, line), brick, false);
+
+            // Round feature with a sculpture
+            var dark = Palette.Get("DarkPaving", new Color(0.45f, 0.43f, 0.4f), 0.25f);
+            var bronze = Palette.Get("Bronze", new Color(0.45f, 0.32f, 0.18f), 0.7f, 0.8f);
+            var stone = Palette.Get("Stone", new Color(0.7f, 0.68f, 0.63f), 0.2f);
+            var c = new Vector3(-47.5f, 0f, -105f);
+            Cyl(t, "FeatureRing", c + new Vector3(0f, 0.004f, 0f), 8f, 0.008f, dark, false);
+            Cyl(t, "FeatureInner", c + new Vector3(0f, 0.006f, 0f), 6.6f, 0.008f, squareStone, false);
+            Cyl(t, "Plinth", c + new Vector3(0f, 0.5f, 0f), 1.6f, 1f, stone);
+            Box(t, "Sculpture", c + new Vector3(0f, 1.9f, 0f), new Vector3(0.5f, 1.8f, 0.5f), bronze, true, Quaternion.Euler(0f, 30f, 12f));
+            Ball(t, "SculptureTop", c + new Vector3(0.25f, 3f, 0f), Vector3.one * 0.7f, bronze, false);
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * 90f + 45f, r = 4.6f;
+                Props.Bench(t, c + new Vector3(Mathf.Sin(a * Mathf.Deg2Rad) * r, 0f, Mathf.Cos(a * Mathf.Deg2Rad) * r), a + 180f);
+            }
+
+            // Trees in grates at the top corners, benches and bins along the shop fronts
+            var grate = Palette.Get("Iron", new Color(0.15f, 0.15f, 0.16f), 0.5f, 0.6f);
+            foreach (var p in new[] { new Vector3(-50.5f, 0f, -91.5f), new Vector3(-7.5f, 0f, -91.5f) })
+            {
+                Box(t, "TreeGrate", p + new Vector3(0f, 0.005f, 0f), new Vector3(1.6f, 0.01f, 1.6f), grate, false);
+                Props.Tree(t, p, 1.25f, rng);
+            }
+            foreach (float x in new[] { -30f, -16f })
+            {
+                Props.Bench(t, new Vector3(x, 0f, -91f), 0f);
+                Props.Bench(t, new Vector3(x, 0f, -119f), 180f);
+            }
+            Props.Bin(t, new Vector3(-23f, 0f, -91f), new Color(0.15f, 0.3f, 0.2f));
+            Props.Bin(t, new Vector3(-23f, 0f, -119.3f), new Color(0.15f, 0.3f, 0.2f));
+            foreach (var p in new[] { new Vector3(-36f, 0f, -105f), new Vector3(-6f, 0f, -105f) })
+                Props.StreetLight(t, p, -90f);
+
+            // Red phone box in the south-west corner, facing the square
+            var red = Palette.Get("PhoneRed", new Color(0.75f, 0.06f, 0.05f), 0.5f);
+            var box = Group(t, "PhoneBox", new Vector3(-52.2f, 0f, -119.5f), 90f);
+            Box(box, "Base", new Vector3(0f, 0.05f, 0f), new Vector3(1.05f, 0.1f, 1.05f), red);
+            foreach (int sx in new[] { -1, 1 })
+                foreach (int sz in new[] { -1, 1 })
+                    Box(box, "Post", new Vector3(sx * 0.45f, 1.25f, sz * 0.45f), new Vector3(0.12f, 2.4f, 0.12f), red);
+            var pane = Palette.Transparent("PhoneGlass", new Color(0.8f, 0.9f, 0.9f, 0.3f));
+            Box(box, "Glass", new Vector3(0f, 1.3f, 0f), new Vector3(0.9f, 1.8f, 0.9f), pane, false);
+            Box(box, "Roof", new Vector3(0f, 2.55f, 0f), new Vector3(1.05f, 0.3f, 1.05f), red);
+            Ball(box, "Dome", new Vector3(0f, 2.7f, 0f), new Vector3(0.9f, 0.3f, 0.9f), red, false);
+            Box(box, "SignBand", new Vector3(0f, 2.35f, 0.53f), new Vector3(0.7f, 0.14f, 0.02f), Palette.Emissive("PhoneSign", new Color(0.95f, 0.95f, 0.9f), 0.8f), false);
+            Label(box, "SignText", "TELEPHONE", new Vector3(0f, 2.35f, 0.55f), 180f, 0.012f, Color.black);
+
+            // Bollards along the main road edge of the square
+            var bollard = Palette.Get("Bollard", new Color(0.12f, 0.12f, 0.13f), 0.4f);
+            for (float z = -120f; z <= -90f; z += 3f)
+                Cyl(t, "Bollard", new Vector3(P.SquareX0 + 0.4f, 0.45f, z), 0.18f, 0.9f, bollard);
         }
 
         // ------------------------------------------------------------------ street furniture
         static void StreetLights(Transform t)
         {
             // Lamps stand on the pavement with the arm reaching over the road (arm along local +Z).
-            foreach (float z in new[] { -95f, -40f, -5f, 30f, 60f })
-                Props.StreetLight(t, new Vector3(MainE + 0.5f, 0f, z), -90f);
-            foreach (float z in new[] { -70f, -20f, 12f, 45f })
-                Props.StreetLight(t, new Vector3(MainW0 - 0.5f, 0f, z), 90f);
+            foreach (float z in new[] { -150f, -128f, -95f, -40f, -5f, 30f, 60f })
+                Props.StreetLight(t, new Vector3(P.MainE + 0.5f, 0f, z), -90f);
+            foreach (float z in new[] { -140f, -110f, -70f, -20f, 12f, 45f })
+                Props.StreetLight(t, new Vector3(P.MainW0 - 0.5f, 0f, z), 90f);
             foreach (float x in new[] { -45f, -34f })
-                Props.StreetLight(t, new Vector3(x, 0f, EwN + 0.5f), 180f);
+                Props.StreetLight(t, new Vector3(x, 0f, P.EwN + 0.5f), 180f);
             foreach (float x in new[] { 1f, 22f })
-                Props.StreetLight(t, new Vector3(x, 0f, EwN + 1.5f), 180f);
+                Props.StreetLight(t, new Vector3(x, 0f, P.EwN + 1.5f), 180f);
             foreach (float x in new[] { 8f, 30f })
-                Props.StreetLight(t, new Vector3(x, 0f, EwS - 0.5f), 0f);
+                Props.StreetLight(t, new Vector3(x, 0f, P.EwS - 0.5f), 0f);
             foreach (float z in new[] { 10f, 40f })
-                Props.StreetLight(t, new Vector3(NsW - 0.5f, 0f, z), 90f);
-            Props.StreetLight(t, new Vector3(NsE + 0.5f, 0f, 28f), -90f);
-            foreach (float z in new[] { -37f, -48f, -80f })
-                Props.StreetLight(t, new Vector3(NsW - 0.5f, 0f, z), 90f);
-            foreach (float z in new[] { -45f, -75f })
-                Props.StreetLight(t, new Vector3(NsE + 0.5f, 0f, z), -90f);
+                Props.StreetLight(t, new Vector3(P.NsW - 0.5f, 0f, z), 90f);
+            Props.StreetLight(t, new Vector3(P.NsE + 0.5f, 0f, 28f), -90f);
+            foreach (float z in new[] { -37f, -48f })
+                Props.StreetLight(t, new Vector3(P.NsW - 0.5f, 0f, z), 90f);
+            Props.StreetLight(t, new Vector3(P.NsE + 0.5f, 0f, -45f), -90f);
             foreach (float z in new[] { 5f, 20f })
-                Props.StreetLight(t, new Vector3(SpurW - 0.5f, 0f, z), 90f);
+                Props.StreetLight(t, new Vector3(P.SpurW - 0.5f, 0f, z), 90f);
+            foreach (float z in new[] { -5f, 45f })
+                Props.StreetLight(t, new Vector3(P.WsE + 0.5f, 0f, z), -90f);
+            foreach (float x in new[] { -80f, -125f })
+                Props.StreetLight(t, new Vector3(x, 0f, P.HrN + 0.5f), 180f);
         }
 
         static void CrossingBeacon(Transform parent, Vector3 pos)
@@ -368,10 +374,10 @@ namespace OfficeSupply
             var t = Group(parent, "Trees");
             int placed = 0, attempts = 0;
             var spots = new List<Vector2>();
-            while (placed < 140 && attempts < 6000)
+            while (placed < 200 && attempts < 9000)
             {
                 attempts++;
-                var p = new Vector2((float)rng.NextDouble() * 200f - 110f, (float)rng.NextDouble() * 180f - 115f);
+                var p = new Vector2((float)rng.NextDouble() * 230f - 140f, (float)rng.NextDouble() * 240f - 165f);
                 bool blocked = false;
                 foreach (var r in occupied)
                     if (p.x > r.xMin - 1.8f && p.x < r.xMax + 1.8f && p.y > r.yMin - 1.8f && p.y < r.yMax + 1.8f) { blocked = true; break; }
@@ -406,13 +412,17 @@ namespace OfficeSupply
                     Box(t, "Windows", basePos + new Vector3(0f, y, 0f), new Vector3(w + 0.06f, 1.4f, d + 0.06f), glass, false);
             }
 
-            for (float x = -125f; x <= 100f; x += 25f)
-                if (Mathf.Abs(x - MainX) > 12f && Mathf.Abs(x - C.x) > 10f)
+            for (float x = -150f; x <= 100f; x += 25f)
+                if (Mathf.Abs(x - P.MainX) > 12f && Mathf.Abs(x - P.RoundX) > 10f && Mathf.Abs(x - P.WestStreetX) > 10f)
                 {
                     Block(new Vector3(x, 0f, 85f));
-                    Block(new Vector3(x, 0f, -128f));
+                    Block(new Vector3(x, 0f, -178f));
                 }
-            for (float z = -110f; z <= 70f; z += 24f) { Block(new Vector3(-130f, 0f, z)); Block(new Vector3(100f, 0f, z)); }
+            for (float z = -170f; z <= 70f; z += 24f)
+            {
+                if (Mathf.Abs(z - P.HillRoadZ) > 12f) Block(new Vector3(-178f, 0f, z));
+                Block(new Vector3(100f, 0f, z));
+            }
         }
     }
 }

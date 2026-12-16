@@ -18,7 +18,7 @@ namespace OfficeSupply.EditorTools
         const string VersionFile = "Assets/Generated/SceneVersion.txt";
 
         /// <summary>Bump when the generated content changes; the scene is rebuilt on next editor load.</summary>
-        const string SceneVersion = "5";
+        const string SceneVersion = "6";
 
         static bool SceneIsCurrent =>
             File.Exists(ScenePath) && File.Exists(VersionFile) && File.ReadAllText(VersionFile).Trim() == SceneVersion;
@@ -62,7 +62,17 @@ namespace OfficeSupply.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             File.WriteAllText(VersionFile, SceneVersion);
             AssetDatabase.ImportAsset(VersionFile);
+            ExportTownMap();
             Debug.Log("[Office Supply] Office scene saved to " + ScenePath + ". Press Play!");
+        }
+
+        /// <summary>Writes the 2D town map (Docs/TownMap.svg, next to the Assets folder) from the town layout.</summary>
+        [MenuItem("Office Supply/Export Town Map")]
+        public static void ExportTownMap()
+        {
+            string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), TownMapSvg.DefaultPath);
+            TownMapSvg.Write(path);
+            Debug.Log("[Office Supply] Town map written to " + path);
         }
 
         [MenuItem("Office Supply/Open Office Scene")]

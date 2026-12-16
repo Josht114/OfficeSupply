@@ -11,7 +11,7 @@ namespace OfficeSupply
     /// </summary>
     public static class CarParkBuilder
     {
-        public const float X0 = 14f, X1 = 36f, Z0 = -50f, Z1 = -26f;
+        public const float X0 = TownPlan.MscpX0, X1 = TownPlan.MscpX1, Z0 = TownPlan.MscpZ0, Z1 = TownPlan.MscpZ1;
         const float LevelH = 3f, Slab = 0.3f;
         const float RampZ0 = Z0 + 3f, RampZ1 = Z1 - 3f;               // 18 m ramps with 3 m landings
         const float LaneA0 = X0, LaneSplit = X0 + 3f, LaneB1 = X0 + 6f; // ramp core
