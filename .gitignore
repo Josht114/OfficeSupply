@@ -8,3 +8,5 @@
 *.csproj
 *.sln
 .vs/
+*.slnx
+.vscode/
