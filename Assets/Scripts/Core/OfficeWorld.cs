@@ -34,10 +34,8 @@ namespace OfficeSupply
             var world = new GameObject("World").transform;
             OfficeBuilder.Build(world);
             var rng = new System.Random(2026);
-            OutsideBuilder.Build(world, rng);
+            OutsideBuilder.Build(world, rng); // roads, plots and the shops, gym and coffee shop placed on them
             CarParkBuilder.Build(world, rng);
-            FastFoodBuilder.Build(world, rng);
-            SupermarketBuilder.Build(world, rng);
             WorldRoot = world.gameObject;
 
             // The town is thousands of static primitives: batch them when building at runtime.

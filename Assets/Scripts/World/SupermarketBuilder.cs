@@ -4,8 +4,8 @@ using static OfficeSupply.Shapes;
 namespace OfficeSupply
 {
     /// <summary>
-    /// "Freshway" supermarket on the south half of the office block. Its entrance faces north onto the path
-    /// outside the office; inside are checkouts, shelf aisles, fridges and fruit.
+    /// "Freshway" supermarket (22.4 x 16 m): checkouts, shelf aisles, fridges and fruit. Authored with the
+    /// entrance on +Z, then re-centred so <see cref="Build"/> can place and rotate it.
     /// </summary>
     public static class SupermarketBuilder
     {
@@ -14,9 +14,11 @@ namespace OfficeSupply
 
         static readonly string[] AisleNames = { "1  BAKERY", "2  SNACKS", "3  DRINKS", "4  HOUSEHOLD" };
 
-        public static void Build(Transform parent, System.Random rng)
+        /// <summary>Builds the store centred on <paramref name="center"/>; yaw 0 puts the entrance on +Z.</summary>
+        public static void Build(Transform parent, System.Random rng, Vector3 center, float yaw)
         {
-            var t = Group(parent, "Freshway Supermarket");
+            var root = Group(parent, "Freshway Supermarket", center, yaw);
+            var t = Group(root, "Layout", new Vector3(0f, 0f, -(Z0 + Z1) / 2f));
             var wall = Palette.Get("SM_Wall", new Color(0.9f, 0.9f, 0.88f), 0.2f);
             var green = Palette.Get("SM_Green", new Color(0.1f, 0.5f, 0.24f), 0.4f);
             var floor = Palette.Get("SM_Floor", new Color(0.88f, 0.88f, 0.86f), 0.7f);
@@ -148,7 +150,7 @@ namespace OfficeSupply
             Props.PointLight(t, new Vector3(5f, 4.2f, -24f), 13f, 1f, Color.white);
             Props.PointLight(t, new Vector3(0f, 4f, -18f), 11f, 0.8f, Color.white);
 
-            // Trolleys outside the doors, and a pole sign on the pavement by the middle road
+            // Trolleys outside the doors, and a pole sign off the east corner of the front
             for (int i = 0; i < 5; i++)
                 Props.Trolley(t, new Vector3(2.6f + i * 0.35f, 0f, -14.7f), 90f);
             var pole = Group(t, "PoleSign", new Vector3(13.45f, 0f, -23f), 90f);

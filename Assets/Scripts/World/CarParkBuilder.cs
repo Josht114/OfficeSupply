@@ -4,14 +4,14 @@ using static OfficeSupply.Shapes;
 namespace OfficeSupply
 {
     /// <summary>
-    /// Four-level multi-storey car park in the north-east of the town (ground, two decks and an open roof),
-    /// entered from the middle road at its north-west corner.
+    /// Four-level multi-storey car park beside the gym (ground, two decks and an open roof),
+    /// entered from the road to the north at its north-west corner.
     /// A ramp core on the west side has two lanes separated by walls:
     /// lane A climbs north for levels 0→1 and 2→3, lane B climbs south for 1→2.
     /// </summary>
     public static class CarParkBuilder
     {
-        public const float X0 = 23.5f, X1 = 45.5f, Z0 = -6f, Z1 = 18f;
+        public const float X0 = 14f, X1 = 36f, Z0 = -50f, Z1 = -26f;
         const float LevelH = 3f, Slab = 0.3f;
         const float RampZ0 = Z0 + 3f, RampZ1 = Z1 - 3f;               // 18 m ramps with 3 m landings
         const float LaneA0 = X0, LaneSplit = X0 + 3f, LaneB1 = X0 + 6f; // ramp core
@@ -103,18 +103,18 @@ namespace OfficeSupply
             foreach (float wx in new[] { LaneA0, LaneSplit, LaneB1 })
                 Box(t, "CoreWall", new Vector3(wx, wallH / 2f, (RampZ0 + RampZ1) / 2f), new Vector3(0.2f, wallH, RampZ1 - RampZ0), concrete);
 
-            // Signs on the road side (read from the west, looking east)
-            float signX = X0 - 0.15f;
-            Box(t, "SignPanel", new Vector3(signX, 5.5f, 6f), new Vector3(0.1f, 2.6f, 2.6f), sign, false);
-            Label(t, "SignP", "P", new Vector3(signX - 0.06f, 5.55f, 6f), 90f, 0.3f, Color.white);
-            Box(t, "NamePanel", new Vector3(signX, 2.2f, 6f), new Vector3(0.1f, 0.9f, 7f), sign, false);
-            Label(t, "SignText", "CAR PARK  ·  OPEN 24 HRS", new Vector3(signX - 0.06f, 2.2f, 6f), 90f, 0.045f, Color.white);
+            // Signs on the north face, read from the road (looking south)
+            float signZ = Z1 + 0.2f;
+            Box(t, "SignPanel", new Vector3(X1 - 4f, 5.5f, signZ), new Vector3(2.6f, 2.6f, 0.1f), sign, false);
+            Label(t, "SignP", "P", new Vector3(X1 - 4f, 5.55f, signZ + 0.06f), 180f, 0.3f, Color.white);
+            Box(t, "NamePanel", new Vector3(28f, 3.55f, signZ), new Vector3(7f, 0.9f, 0.1f), sign, false);
+            Label(t, "SignText", "CAR PARK  ·  OPEN 24 HRS", new Vector3(28f, 3.55f, signZ + 0.06f), 180f, 0.045f, Color.white);
 
-            // Entrance at the north-west corner
-            Box(t, "BarrierArm", new Vector3(X0 + 1f, 1f, (RampZ1 + Z1) / 2f), new Vector3(0.08f, 0.08f, Z1 - RampZ1 - 0.4f), yellow, false);
-            Box(t, "BarrierPost", new Vector3(X0 + 1f, 0.55f, RampZ1 + 0.25f), new Vector3(0.3f, 1.1f, 0.3f), yellow);
-            Box(t, "EntrancePanel", new Vector3(X0 - 0.15f, 2.2f, (RampZ1 + Z1) / 2f), new Vector3(0.1f, 0.6f, 2f), sign, false);
-            Label(t, "EntranceText", "ENTRANCE", new Vector3(X0 - 0.21f, 2.2f, (RampZ1 + Z1) / 2f), 90f, 0.035f, Color.white);
+            // Entrance at the north-west corner, over the ramp core's north landing
+            Box(t, "BarrierArm", new Vector3(X0 + 3f, 1f, Z1 - 0.6f), new Vector3(5.4f, 0.08f, 0.08f), yellow, false);
+            Box(t, "BarrierPost", new Vector3(X0 + 5.85f, 0.55f, Z1 - 0.6f), new Vector3(0.3f, 1.1f, 0.3f), yellow);
+            Box(t, "EntrancePanel", new Vector3(X0 + 3f, 3.55f, signZ), new Vector3(2.4f, 0.6f, 0.1f), sign, false);
+            Label(t, "EntranceText", "ENTRANCE", new Vector3(X0 + 3f, 3.55f, signZ + 0.06f), 180f, 0.035f, Color.white);
         }
 
         static void SlabPiece(Transform parent, float x0, float x1, float z0, float z1, float topY)

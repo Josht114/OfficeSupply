@@ -4,19 +4,21 @@ using static OfficeSupply.Shapes;
 namespace OfficeSupply
 {
     /// <summary>
-    /// "Blaze Burger": a red-and-yellow fast food restaurant in the south-east of the town, facing north.
-    /// The layout below is authored in local coordinates (building x -38..-18, z -48..-32) and moved into
-    /// place by <see cref="Offset"/>, which puts it at x 24..44, z -35.5..-19.5.
+    /// "Blaze Burger": a red-and-yellow drive-thru fast food restaurant (20 x 16 m).
+    /// The layout is authored in its own coordinates (building x -38..-18, z -48..-32, shop front on +Z)
+    /// and re-centred, so <see cref="Build"/> can place and rotate it anywhere.
     /// </summary>
     public static class FastFoodBuilder
     {
         const float X0 = -38f, X1 = -18f, Z0 = -48f, Z1 = -32f, H = 4.5f;
         const float DoorX0 = -25f, DoorX1 = -23f;
-        static readonly Vector3 Offset = new Vector3(62f, 0f, 12.5f);
+        static readonly Vector3 LayoutCenter = new Vector3((X0 + X1) / 2f, 0f, (Z0 + Z1) / 2f);
 
-        public static void Build(Transform parent, System.Random rng)
+        /// <summary>Builds the restaurant centred on <paramref name="center"/>; yaw 0 puts the shop front on +Z.</summary>
+        public static void Build(Transform parent, Vector3 center, float yaw)
         {
-            var t = Group(parent, "Blaze Burger", Offset);
+            var root = Group(parent, "Blaze Burger", center, yaw);
+            var t = Group(root, "Layout", -LayoutCenter);
             var red = Palette.Get("BB_Red", new Color(0.78f, 0.08f, 0.06f), 0.35f);
             var yellow = Palette.Get("BB_Yellow", new Color(1f, 0.76f, 0.05f), 0.4f);
             var floor = Palette.Get("BB_Floor", new Color(0.93f, 0.88f, 0.78f), 0.55f);
@@ -135,8 +137,19 @@ namespace OfficeSupply
             Props.PointLight(t, new Vector3(-28f, 3.8f, -37f), 13f, 1.1f, new Color(1f, 0.93f, 0.82f));
             Props.PointLight(t, new Vector3(-28f, 3.8f, -45f), 12f, 1f, new Color(1f, 0.93f, 0.82f));
 
-            // --- Pole sign by the road
-            var pole = Group(t, "PoleSign", new Vector3(-16.3f, -0.15f, -26.5f));
+            // Drive-thru hatch in the kitchen wall
+            Box(t, "DriveThruFrame", new Vector3(-30f, 1.25f, Z0 - 0.03f), new Vector3(1.6f, 1.2f, 0.06f), yellow, false);
+            Box(t, "DriveThruGlass", new Vector3(-30f, 1.25f, Z0 - 0.065f), new Vector3(1.3f, 0.9f, 0.02f),
+                Palette.Get("TowerGlass", new Color(0.1f, 0.16f, 0.22f), 0.95f, 0.6f), false);
+            Label(t, "DriveThruText", "DRIVE THRU", new Vector3(-30f, 2.2f, Z0 - 0.04f), 0f, 0.035f, new Color(1f, 0.8f, 0.1f));
+        }
+
+        /// <summary>Tall roadside sign with a burger on top; the sign faces local ±Z.</summary>
+        public static void PoleSign(Transform parent, Vector3 pos, float yaw)
+        {
+            var red = Palette.Get("BB_Red", new Color(0.78f, 0.08f, 0.06f), 0.35f);
+            var yellow = Palette.Get("BB_Yellow", new Color(1f, 0.76f, 0.05f), 0.4f);
+            var pole = Group(parent, "BlazeBurger_PoleSign", pos, yaw);
             Cyl(pole, "Pole", new Vector3(0f, 4.5f, 0f), 0.4f, 9f, yellow);
             Box(pole, "SignBorder", new Vector3(0f, 8.6f, 0f), new Vector3(4.4f, 2.0f, 0.4f), yellow);
             Box(pole, "Sign", new Vector3(0f, 8.6f, 0f), new Vector3(4.2f, 1.8f, 0.46f), red, false);
