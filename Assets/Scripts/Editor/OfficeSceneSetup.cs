@@ -18,7 +18,7 @@ namespace OfficeSupply.EditorTools
         const string VersionFile = "Assets/Generated/SceneVersion.txt";
 
         /// <summary>Bump when the generated content changes; the scene is rebuilt on next editor load.</summary>
-        const string SceneVersion = "2";
+        const string SceneVersion = "3";
 
         static bool SceneIsCurrent =>
             File.Exists(ScenePath) && File.Exists(VersionFile) && File.ReadAllText(VersionFile).Trim() == SceneVersion;
@@ -49,6 +49,7 @@ namespace OfficeSupply.EditorTools
             try
             {
                 OfficeWorld.BuildAll();
+                MarkStatic();
             }
             finally
             {
@@ -70,6 +71,13 @@ namespace OfficeSupply.EditorTools
             if (!File.Exists(ScenePath)) { BuildScene(); return; }
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 EditorSceneManager.OpenScene(ScenePath);
+        }
+
+        static void MarkStatic()
+        {
+            if (OfficeWorld.WorldRoot == null) return;
+            foreach (var tr in OfficeWorld.WorldRoot.GetComponentsInChildren<Transform>(true))
+                GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticEditorFlags.BatchingStatic);
         }
 
         static Material SaveMaterial(string name, Palette.Spec spec)
@@ -97,7 +105,8 @@ namespace OfficeSupply.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Palette.ClearCache();
             Palette.Factory = SaveMaterial;
-            try { OfficeWorld.BuildAll(); }
+            try { OfficeWorld.BuildAll();
+                MarkStatic(); }
             finally { Palette.Factory = null; Palette.ClearCache(); }
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, ScenePath);

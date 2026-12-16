@@ -22,6 +22,9 @@ namespace OfficeSupply
 
         public static Vector3 SpawnPoint => new Vector3(0f, 0.05f, -7.2f);
 
+        /// <summary>Front entrance in the south wall.</summary>
+        public const float DoorX = 3.6f, DoorW = 1.4f, DoorH = 2.4f;
+
         public static Transform Build(Transform parent = null)
         {
             rng = new System.Random(1234);
@@ -38,6 +41,7 @@ namespace OfficeSupply
             Reception(Group(root, "Reception"));
             Decor(Group(root, "Decor"));
             Lighting(Group(root, "Lighting"));
+            Exterior(Group(root, "Exterior"));
             return root;
         }
 
@@ -77,13 +81,20 @@ namespace OfficeSupply
 
             float h = Height / 2f;
             Box(t, "Wall_North", new Vector3(0f, h, HalfD + 0.1f), new Vector3(Width + 0.4f, Height, 0.2f), wall);
-            Box(t, "Wall_South", new Vector3(0f, h, -HalfD - 0.1f), new Vector3(Width + 0.4f, Height, 0.2f), wall);
+            // South wall has the front entrance (x 2.9 .. 4.3)
+            Box(t, "Wall_South_L", new Vector3(-4.65f, h, -HalfD - 0.1f), new Vector3(15.1f, Height, 0.2f), wall);
+            Box(t, "Wall_South_R", new Vector3(8.25f, h, -HalfD - 0.1f), new Vector3(7.9f, Height, 0.2f), wall);
+            Box(t, "Wall_South_Header", new Vector3(DoorX, (DoorH + Height) / 2f, -HalfD - 0.1f), new Vector3(DoorW, Height - DoorH, 0.2f), wall);
+            Box(t, "DoorFrame", new Vector3(DoorX, DoorH + 0.02f, -HalfD - 0.1f), new Vector3(DoorW + 0.04f, 0.04f, 0.24f), trim, false);
+            Box(t, "Threshold", new Vector3(DoorX, -0.05f, -HalfD - 0.1f), new Vector3(DoorW, 0.1f, 0.2f), trim);
+            Box(t, "Doormat", new Vector3(DoorX, 0.004f, -HalfD + 0.5f), new Vector3(1.3f, 0.008f, 0.8f), black, false);
             Box(t, "Wall_East", new Vector3(HalfW + 0.1f, h, 0f), new Vector3(0.2f, Height, Depth), wall);
             Box(t, "Wall_West", new Vector3(-HalfW - 0.1f, h, 0f), new Vector3(0.2f, Height, Depth), wall);
 
             // Baseboards
             Box(t, "Base_N", new Vector3(0f, 0.05f, HalfD - 0.01f), new Vector3(Width, 0.1f, 0.02f), trim, false);
-            Box(t, "Base_S", new Vector3(0f, 0.05f, -HalfD + 0.01f), new Vector3(Width, 0.1f, 0.02f), trim, false);
+            Box(t, "Base_S", new Vector3(-4.55f, 0.05f, -HalfD + 0.01f), new Vector3(14.9f, 0.1f, 0.02f), trim, false);
+            Box(t, "Base_S", new Vector3(8.15f, 0.05f, -HalfD + 0.01f), new Vector3(7.7f, 0.1f, 0.02f), trim, false);
             Box(t, "Base_E", new Vector3(HalfW - 0.01f, 0.05f, 0f), new Vector3(0.02f, 0.1f, Depth), trim, false);
             Box(t, "Base_W", new Vector3(-HalfW + 0.01f, 0.05f, 0f), new Vector3(0.02f, 0.1f, Depth), trim, false);
 
@@ -356,7 +367,6 @@ namespace OfficeSupply
         {
             Plant(t, new Vector3(-11.4f, 0f, 8.4f), 1.3f);
             Plant(t, new Vector3(2.6f, 0f, 8.4f), 1.1f);
-            Plant(t, new Vector3(4.3f, 0f, -8.4f), 1.2f);
             Plant(t, new Vector3(2.6f, 0f, -2.0f), 0.9f);
 
             // Structural columns
@@ -397,6 +407,47 @@ namespace OfficeSupply
             Ball(p, "Leaves", new Vector3(0f, 0.95f * size, 0f), new Vector3(0.6f, 0.55f, 0.6f) * size, leaf, false);
             Ball(p, "Leaves", new Vector3(0.12f, 1.15f * size, 0.05f), new Vector3(0.4f, 0.4f, 0.4f) * size, leaf, false);
             Ball(p, "Leaves", new Vector3(-0.1f, 0.8f * size, -0.1f), new Vector3(0.4f, 0.35f, 0.4f) * size, leaf, false);
+        }
+
+        // ------------------------------------------------------------------ Exterior
+        static void Exterior(Transform t)
+        {
+            var facade = Palette.Get("Facade", new Color(0.56f, 0.58f, 0.62f), 0.3f);
+            var towerGlass = Palette.Get("TowerGlass", new Color(0.1f, 0.16f, 0.22f), 0.95f, 0.6f);
+            float h = Height + 0.1f;                 // top of the roof slab
+            float ow = HalfW + 0.2f, od = HalfD + 0.2f; // outer faces of the walls
+
+            // Cladding on the ground floor (south side leaves the doorway open)
+            Box(t, "Clad_N", new Vector3(0f, h / 2f, od + 0.01f), new Vector3(Width + 0.44f, h, 0.02f), facade, false);
+            Box(t, "Clad_W", new Vector3(-ow - 0.01f, h / 2f, 0f), new Vector3(0.02f, h, Depth + 0.4f), facade, false);
+            Box(t, "Clad_E", new Vector3(ow + 0.01f, h / 2f, 0f), new Vector3(0.02f, h, Depth + 0.4f), facade, false);
+            float dl = DoorX - DoorW / 2f, dr = DoorX + DoorW / 2f;
+            Box(t, "Clad_S_L", new Vector3((dl - ow - 0.02f) / 2f, h / 2f, -od - 0.01f), new Vector3(dl + ow + 0.02f, h, 0.02f), facade, false);
+            Box(t, "Clad_S_R", new Vector3((dr + ow + 0.02f) / 2f, h / 2f, -od - 0.01f), new Vector3(ow + 0.02f - dr, h, 0.02f), facade, false);
+            Box(t, "Clad_S_Top", new Vector3(DoorX, (DoorH + h) / 2f, -od - 0.01f), new Vector3(DoorW, h - DoorH, 0.02f), facade, false);
+
+            // Windows as seen from outside
+            for (float x = -10f; x <= 10.1f; x += 2.5f)
+                Box(t, "ExtWindow", new Vector3(x, 1.75f, od + 0.025f), new Vector3(1.7f, 1.4f, 0.02f), towerGlass, false);
+            for (float z = -4.5f; z <= 7.6f; z += 2.5f)
+                Box(t, "ExtWindow", new Vector3(-ow - 0.025f, 1.75f, z), new Vector3(0.02f, 1.4f, 1.7f), towerGlass, false);
+            Box(t, "ExtWindow", new Vector3(ow + 0.025f, 1.75f, -6f), new Vector3(0.02f, 1.4f, 1.7f), towerGlass, false);
+            foreach (float x in new[] { -10.5f, -8f, -5.5f, -3f, 7f, 9.5f })
+                Box(t, "ExtWindow", new Vector3(x, 1.75f, -od - 0.025f), new Vector3(1.7f, 1.4f, 0.02f), towerGlass, false);
+
+            // Upper floors: a tower with wrap-around glass bands (no shadows, so the office below stays sunlit)
+            const float towerH = 12f;
+            NoShadows(Box(t, "UpperFloors", new Vector3(0f, h + towerH / 2f, 0f), new Vector3(Width + 0.4f, towerH, Depth + 0.4f), facade));
+            for (int f = 0; f < 4; f++)
+                NoShadows(Box(t, "GlassBand", new Vector3(0f, h + 1.6f + f * 3f, 0f), new Vector3(Width + 0.46f, 1.8f, Depth + 0.46f), towerGlass, false));
+            NoShadows(Box(t, "RoofParapet", new Vector3(0f, h + towerH + 0.3f, 0f), new Vector3(Width + 0.5f, 0.6f, Depth + 0.5f), trim, false));
+            NoShadows(Box(t, "RoofPlant", new Vector3(-5f, h + towerH + 1.2f, 2f), new Vector3(4f, 1.8f, 3f), metal, false));
+            NoShadows(Box(t, "RoofPlant", new Vector3(4f, h + towerH + 1f, -3f), new Vector3(2.5f, 1.4f, 2.5f), metal, false));
+
+            // Entrance canopy and sign
+            Box(t, "Canopy", new Vector3(DoorX, 2.7f, -od - 0.75f), new Vector3(2.8f, 0.12f, 1.5f), metal, false);
+            Box(t, "SignBacking", new Vector3(-3f, 2.75f, -od - 0.04f), new Vector3(6.2f, 0.7f, 0.04f), accent, false);
+            Label(t, "FacadeSign", "OFFICE SUPPLY CO.", new Vector3(-3f, 2.75f, -od - 0.065f), 0f, 0.07f, Color.white);
         }
 
         // ------------------------------------------------------------------ Lighting
