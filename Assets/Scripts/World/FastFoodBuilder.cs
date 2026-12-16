@@ -3,15 +3,20 @@ using static OfficeSupply.Shapes;
 
 namespace OfficeSupply
 {
-    /// <summary>"Blaze Burger": a red-and-yellow fast food restaurant across the road, with a car park in front.</summary>
+    /// <summary>
+    /// "Blaze Burger": a red-and-yellow fast food restaurant in the south-east of the town, facing north.
+    /// The layout below is authored in local coordinates (building x -38..-18, z -48..-32) and moved into
+    /// place by <see cref="Offset"/>, which puts it at x 24..44, z -35.5..-19.5.
+    /// </summary>
     public static class FastFoodBuilder
     {
         const float X0 = -38f, X1 = -18f, Z0 = -48f, Z1 = -32f, H = 4.5f;
         const float DoorX0 = -25f, DoorX1 = -23f;
+        static readonly Vector3 Offset = new Vector3(62f, 0f, 12.5f);
 
         public static void Build(Transform parent, System.Random rng)
         {
-            var t = Group(parent, "Blaze Burger");
+            var t = Group(parent, "Blaze Burger", Offset);
             var red = Palette.Get("BB_Red", new Color(0.78f, 0.08f, 0.06f), 0.35f);
             var yellow = Palette.Get("BB_Yellow", new Color(1f, 0.76f, 0.05f), 0.4f);
             var floor = Palette.Get("BB_Floor", new Color(0.93f, 0.88f, 0.78f), 0.55f);
@@ -20,7 +25,6 @@ namespace OfficeSupply
             var steel = Palette.Get("Steel", new Color(0.72f, 0.74f, 0.76f), 0.75f, 0.9f);
             var black = Palette.Get("BlackPlastic", new Color(0.08f, 0.08f, 0.09f), 0.5f);
             var glass = Palette.Transparent("Glass", new Color(0.75f, 0.88f, 0.95f, 0.18f));
-            var asphalt = Palette.Get("LotAsphalt", new Color(0.22f, 0.22f, 0.24f), 0.25f);
             float cx = (X0 + X1) / 2f, cz = (Z0 + Z1) / 2f;
 
             // --- Shell
@@ -139,13 +143,6 @@ namespace OfficeSupply
             Label(pole, "SignText_N", "BLAZE\nBURGER", new Vector3(0f, 8.6f, 0.24f), 180f, 0.09f, new Color(1f, 0.8f, 0.1f));
             Label(pole, "SignText_S", "BLAZE\nBURGER", new Vector3(0f, 8.6f, -0.24f), 0f, 0.09f, new Color(1f, 0.8f, 0.1f));
             Burger(pole, new Vector3(0f, 9.65f, 0f), 1.5f);
-
-            // --- Car park in front
-            Box(t, "Lot", new Vector3(cx, -0.075f, (Z1 - 25f) / 2f), new Vector3(X1 - X0, 0.15f, -25f - Z1), asphalt);
-            Props.ParkingRow(t, -37.5f, 5, -29.3f, 5f, 0f, 180f, 0.6f, rng);
-            Props.ParkingRow(t, -23f, 2, -29.3f, 5f, 0f, 180f, 0.6f, rng);
-            Box(t, "Walkway", new Vector3((DoorX0 + DoorX1) / 2f, 0.004f, -28.5f), new Vector3(DoorX1 - DoorX0, 0.008f, 7f),
-                Palette.Get("LinePaint", new Color(0.95f, 0.95f, 0.92f), 0.3f), false);
         }
 
         static void GlassPane(Transform t, float x0, float x1, float top, Material glass)

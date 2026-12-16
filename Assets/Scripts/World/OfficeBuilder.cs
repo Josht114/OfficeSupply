@@ -23,7 +23,7 @@ namespace OfficeSupply
         public static Vector3 SpawnPoint => new Vector3(0f, 0.05f, -7.2f);
 
         /// <summary>Front entrance in the south wall.</summary>
-        public const float DoorX = 3.6f, DoorW = 1.4f, DoorH = 2.4f;
+        public const float DoorX = -3.2f, DoorW = 1.4f, DoorH = 2.4f;
 
         public static Transform Build(Transform parent = null)
         {
@@ -82,8 +82,9 @@ namespace OfficeSupply
             float h = Height / 2f;
             Box(t, "Wall_North", new Vector3(0f, h, HalfD + 0.1f), new Vector3(Width + 0.4f, Height, 0.2f), wall);
             // South wall has the front entrance (x 2.9 .. 4.3)
-            Box(t, "Wall_South_L", new Vector3(-4.65f, h, -HalfD - 0.1f), new Vector3(15.1f, Height, 0.2f), wall);
-            Box(t, "Wall_South_R", new Vector3(8.25f, h, -HalfD - 0.1f), new Vector3(7.9f, Height, 0.2f), wall);
+            float doorL = DoorX - DoorW / 2f, doorR = DoorX + DoorW / 2f, wallEdge = HalfW + 0.2f;
+            Box(t, "Wall_South_L", new Vector3((doorL - wallEdge) / 2f, h, -HalfD - 0.1f), new Vector3(doorL + wallEdge, Height, 0.2f), wall);
+            Box(t, "Wall_South_R", new Vector3((doorR + wallEdge) / 2f, h, -HalfD - 0.1f), new Vector3(wallEdge - doorR, Height, 0.2f), wall);
             Box(t, "Wall_South_Header", new Vector3(DoorX, (DoorH + Height) / 2f, -HalfD - 0.1f), new Vector3(DoorW, Height - DoorH, 0.2f), wall);
             Box(t, "DoorFrame", new Vector3(DoorX, DoorH + 0.02f, -HalfD - 0.1f), new Vector3(DoorW + 0.04f, 0.04f, 0.24f), trim, false);
             Box(t, "Threshold", new Vector3(DoorX, -0.05f, -HalfD - 0.1f), new Vector3(DoorW, 0.1f, 0.2f), trim);
@@ -93,8 +94,8 @@ namespace OfficeSupply
 
             // Baseboards
             Box(t, "Base_N", new Vector3(0f, 0.05f, HalfD - 0.01f), new Vector3(Width, 0.1f, 0.02f), trim, false);
-            Box(t, "Base_S", new Vector3(-4.55f, 0.05f, -HalfD + 0.01f), new Vector3(14.9f, 0.1f, 0.02f), trim, false);
-            Box(t, "Base_S", new Vector3(8.15f, 0.05f, -HalfD + 0.01f), new Vector3(7.7f, 0.1f, 0.02f), trim, false);
+            Box(t, "Base_S", new Vector3((doorL - HalfW) / 2f, 0.05f, -HalfD + 0.01f), new Vector3(doorL + HalfW, 0.1f, 0.02f), trim, false);
+            Box(t, "Base_S", new Vector3((doorR + HalfW) / 2f, 0.05f, -HalfD + 0.01f), new Vector3(HalfW - doorR, 0.1f, 0.02f), trim, false);
             Box(t, "Base_E", new Vector3(HalfW - 0.01f, 0.05f, 0f), new Vector3(0.02f, 0.1f, Depth), trim, false);
             Box(t, "Base_W", new Vector3(-HalfW + 0.01f, 0.05f, 0f), new Vector3(0.02f, 0.1f, Depth), trim, false);
 
@@ -432,7 +433,7 @@ namespace OfficeSupply
             for (float z = -4.5f; z <= 7.6f; z += 2.5f)
                 Box(t, "ExtWindow", new Vector3(-ow - 0.025f, 1.75f, z), new Vector3(0.02f, 1.4f, 1.7f), towerGlass, false);
             Box(t, "ExtWindow", new Vector3(ow + 0.025f, 1.75f, -6f), new Vector3(0.02f, 1.4f, 1.7f), towerGlass, false);
-            foreach (float x in new[] { -10.5f, -8f, -5.5f, -3f, 7f, 9.5f })
+            foreach (float x in new[] { -10.5f, -8f, -5.5f, 0f, 2.5f, 5f, 7.5f, 10f })
                 Box(t, "ExtWindow", new Vector3(x, 1.75f, -od - 0.025f), new Vector3(1.7f, 1.4f, 0.02f), towerGlass, false);
 
             // Upper floors: a tower with wrap-around glass bands (no shadows, so the office below stays sunlit)
@@ -446,8 +447,8 @@ namespace OfficeSupply
 
             // Entrance canopy and sign
             Box(t, "Canopy", new Vector3(DoorX, 2.7f, -od - 0.75f), new Vector3(2.8f, 0.12f, 1.5f), metal, false);
-            Box(t, "SignBacking", new Vector3(-3f, 2.75f, -od - 0.04f), new Vector3(6.2f, 0.7f, 0.04f), accent, false);
-            Label(t, "FacadeSign", "OFFICE SUPPLY CO.", new Vector3(-3f, 2.75f, -od - 0.065f), 0f, 0.07f, Color.white);
+            Box(t, "SignBacking", new Vector3(5f, 2.75f, -od - 0.04f), new Vector3(6.2f, 0.7f, 0.04f), accent, false);
+            Label(t, "FacadeSign", "OFFICE SUPPLY CO.", new Vector3(5f, 2.75f, -od - 0.065f), 0f, 0.07f, Color.white);
         }
 
         // ------------------------------------------------------------------ Lighting
