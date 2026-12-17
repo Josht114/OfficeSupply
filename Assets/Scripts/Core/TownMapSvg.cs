@@ -13,7 +13,7 @@ namespace OfficeSupply
         public const string DefaultPath = "Docs/TownMap.svg";
 
         const float S = 4f; // pixels per metre
-        const float MinX = -146f, MaxX = 52f, MinZ = -152f, MaxZ = 202f;
+        const float MinX = -146f, MaxX = 52f, MinZ = -152f, MaxZ = 210f;
         const float Margin = 40f, LegendH = 90f;
 
         static readonly Dictionary<Ground, string> GroundFill = new Dictionary<Ground, string>
@@ -108,6 +108,7 @@ namespace OfficeSupply
             RoadName(sb, "WEST WAY", TownPlan.WestWayX, 140f, true);
             RoadName(sb, "HIGH ROAD", -105f, TownPlan.HighRoadZ, false);
             RoadName(sb, "HIGH ROAD", 0f, TownPlan.HighRoadZ, false);
+            RoadName(sb, "RIDGE LANE", -60f, TownPlan.RidgeLaneZ, false);
             RoadName(sb, "EAST ROAD", TownPlan.EastRoadX, 110f, true);
             RoadName(sb, "GROVE LANE", TownPlan.GroveLaneX, 85f, true);
             RoadName(sb, "MAIN ROAD", TownPlan.MainX, 80f, true);

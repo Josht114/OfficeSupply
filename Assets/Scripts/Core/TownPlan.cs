@@ -78,13 +78,13 @@ namespace OfficeSupply
         public const float RoadMin = -175f, RoadMax = 110f, WestEdge = -160f;
 
         /// <summary>The fence around the playable town; roads that cross it are closed with roadblocks.</summary>
-        public const float FenceX0 = -142f, FenceX1 = 48f, FenceZ0 = -148f, FenceZ1 = 197f;
+        public const float FenceX0 = -142f, FenceX1 = 48f, FenceZ0 = -148f, FenceZ1 = 205f;
 
         // The six-way roundabout north of North Road, and the roads round its district
         public const float BigX = MainX, BigZ = 126f, BigR = 34f, BigIslandR = 25f;
         public const float WestWayX = -132f, WestWayLinkZ = 72f, HighRoadZ = 189f, EastRoadX = SpurX;
         public const float RingWestArmZ = 112f, RingEastArmZ = 138f, RingSouthEastArmZ = 104f, GroveLaneX = RoundX;
-        public const float RingNwArmX = -78f, RingNeArmX = -42f, NorthRoadsEnd = 225f;
+        public const float RingNwArmX = -78f, RingNeArmX = -42f, RidgeLaneZ = 196.5f, NorthRoadsEnd = RidgeLaneZ + ArmW / 2f;
         public const float WwW = WestWayX - ArmW / 2f, WwE = WestWayX + ArmW / 2f;         // West Way (x)
         public const float HiS = HighRoadZ - ArmW / 2f, HiN = HighRoadZ + ArmW / 2f;       // High Road (z)
         public const float ErW = EastRoadX - ArmW / 2f, ErE = EastRoadX + ArmW / 2f;       // East Road (x)
@@ -351,6 +351,8 @@ namespace OfficeSupply
             RoadX("Ring East Arm", RingEastArmZ, ArmW, BigX + RingReach(RingEastArmZ - BigZ + far), ErW);
             RoadZ("Ring North-West Arm", RingNwArmX, ArmW, BigZ + RingReach(BigX - RingNwArmX + far), NorthRoadsEnd);
             RoadZ("Ring North-East Arm", RingNeArmX, ArmW, BigZ + RingReach(RingNeArmX - BigX + far), NorthRoadsEnd);
+            // Ridge Lane joins the tops of the two north arms, so they no longer run off the map
+            RoadX("Ridge Lane", RidgeLaneZ, ArmW, RingNwArmX + ArmW / 2f, RingNeArmX - ArmW / 2f);
         }
 
         static void Pavements()
@@ -415,7 +417,7 @@ namespace OfficeSupply
             float sz0 = RingSouthEastArmZ - ArmW / 2f, sz1 = RingSouthEastArmZ + ArmW / 2f;
             float nwW = RingNwArmX - ArmW / 2f, nwE = RingNwArmX + ArmW / 2f, neW = RingNeArmX - ArmW / 2f, neE = RingNeArmX + ArmW / 2f;
             float gW = GroveLaneX - ArmW / 2f, gE = GroveLaneX + ArmW / 2f;
-            const float top = 200f;
+            const float top = NorthRoadsEnd, rS = RidgeLaneZ - ArmW / 2f;
 
             // West Way: the link from West Street, then up the west side to High Road
             Walkway(WwW - Walk, WsW, lz0 - Walk, lz0);
@@ -431,9 +433,12 @@ namespace OfficeSupply
             Walkway(WwW - Walk, nwW - Walk, HiN, HiN + Walk);
             Walkway(nwW - Walk, nwW, 153f, HiS);
             Walkway(nwW - Walk, nwW, HiN, top);
-            Walkway(nwE, nwE + Walk, 158f, top);
+            Walkway(nwE, nwE + Walk, 158f, rS - Walk);
             // North-east arm, High Road east part, East Road
-            Walkway(neW - Walk, neW, 158f, top);
+            Walkway(neW - Walk, neW, 158f, rS - Walk);
+            // Ridge Lane
+            Walkway(nwE, neW, rS - Walk, rS);
+            Walkway(nwW - Walk, neE + Walk, top, top + Walk);
             Walkway(neE, neE + Walk, 153f, HiS);
             Walkway(neE, neE + Walk, HiN, top);
             Walkway(neE + Walk, ErW, HiS - Walk, HiS);

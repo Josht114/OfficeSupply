@@ -18,7 +18,7 @@ namespace OfficeSupply.EditorTools
         const string VersionFile = "Assets/Generated/SceneVersion.txt";
 
         /// <summary>Bump when the generated content changes; the scene is rebuilt on next editor load.</summary>
-        const string SceneVersion = "10";
+        const string SceneVersion = "11";
 
         static bool SceneIsCurrent =>
             File.Exists(ScenePath) && File.Exists(VersionFile) && File.ReadAllText(VersionFile).Trim() == SceneVersion;
