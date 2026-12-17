@@ -40,7 +40,14 @@ namespace OfficeSupply
 
             // The town is thousands of static primitives: batch them when building at runtime.
             // (The editor scene builder marks them static instead.)
-            if (Application.isPlaying) StaticBatchingUtility.Combine(world.gameObject);
+            // Things that can be knocked about (they have a rigidbody) are left out, or they couldn't move.
+            if (Application.isPlaying)
+            {
+                var fixedParts = new System.Collections.Generic.List<GameObject>();
+                foreach (var r in world.GetComponentsInChildren<MeshRenderer>())
+                    if (r.GetComponentInParent<Rigidbody>() == null) fixedParts.Add(r.gameObject);
+                StaticBatchingUtility.Combine(fixedParts.ToArray(), world.gameObject);
+            }
 
             var player = SuitManBuilder.Build(OfficeBuilder.SpawnPoint, 0f);
 
@@ -66,8 +73,12 @@ namespace OfficeSupply
 
             if (cam.GetComponent<Hud>() == null) cam.gameObject.AddComponent<Hud>();
 
-            // A car to drive, parked at the kerb in front of the office (eastbound lane of the roundabout's east arm)
-            DrivableCar.Spawn(new Vector3(-8f, OutsideBuilder.RoadY, TownPlan.EwN - 1.8f), 90f, new Color(0.75f, 0.08f, 0.1f), player, follow);
+            // Any car can be driven; this red one waits at the kerb in front of the office (eastbound lane of the east arm)
+            Props.Car(null, new Vector3(-8f, OutsideBuilder.RoadY, TownPlan.EwN - 1.8f), 90f, new Color(0.75f, 0.08f, 0.1f));
+            var vehicles = cam.GetComponent<VehicleControl>();
+            if (vehicles == null) vehicles = cam.gameObject.AddComponent<VehicleControl>();
+            vehicles.player = player;
+            vehicles.followCamera = follow;
             return player;
         }
     }

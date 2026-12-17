@@ -13,6 +13,9 @@ namespace OfficeSupply
         public float turnSpeed = 12f;
         public float jumpHeight = 0.9f;
         public float gravity = -20f;
+        /// <summary>Face where the camera looks and walk sideways (while the gun is out).</summary>
+        public bool faceCamera;
+        public float pushPower = 2.5f;
 
         public float CurrentSpeed { get; private set; }
         public bool Grounded { get; private set; }
@@ -42,10 +45,12 @@ namespace OfficeSupply
             Vector3 wish = forward * input.y + right * input.x;
 
             Running = GameInput.Run && wish.sqrMagnitude > 0.01f;
-            float targetSpeed = Running ? runSpeed : walkSpeed;
+            float targetSpeed = Running && !faceCamera ? runSpeed : walkSpeed;
             planarVelocity = Vector3.MoveTowards(planarVelocity, wish * targetSpeed, acceleration * dt);
 
-            if (wish.sqrMagnitude > 0.001f)
+            if (faceCamera)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(forward, Vector3.up), 1f - Mathf.Exp(-20f * dt));
+            else if (wish.sqrMagnitude > 0.001f)
             {
                 var targetRot = Quaternion.LookRotation(wish, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 1f - Mathf.Exp(-turnSpeed * dt));
@@ -70,6 +75,22 @@ namespace OfficeSupply
                 cc.enabled = true;
                 verticalVelocity = 0f;
             }
+        }
+
+        /// <summary>Walking into things: light props get knocked loose, loose things get pushed.</summary>
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (hit.moveDirection.y < -0.3f || CurrentSpeed < 0.5f) return;   // standing on it, or barely moving
+            Vector3 push = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z) * CurrentSpeed;
+            var k = hit.collider.GetComponentInParent<Knockable>();
+            if (k != null && !k.Released)
+            {
+                if (k.Mass <= 60f && CurrentSpeed >= k.breakSpeed) k.Release(push * k.Mass * 0.4f, hit.point);
+                return;
+            }
+            var body = hit.collider.attachedRigidbody;
+            if (body != null && !body.isKinematic)
+                body.AddForceAtPosition(push * pushPower * Mathf.Min(body.mass, 80f) * Time.deltaTime * 10f, hit.point, ForceMode.Force);
         }
     }
 }

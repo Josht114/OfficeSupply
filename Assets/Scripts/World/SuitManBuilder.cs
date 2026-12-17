@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using static OfficeSupply.Shapes;
@@ -212,6 +213,7 @@ namespace OfficeSupply
 
             var arms = new Transform[2];
             var elbows = new Transform[2];
+            Transform pistol = null, muzzle = null;
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -1f : 1f;
@@ -233,7 +235,10 @@ namespace OfficeSupply
                         new Ring(-0.215f, 0.046f, 0.048f), new Ring(-0.235f, 0.046f, 0.048f),
                     }, 16, 1), gold);
                 else
+                {
                     BuildBriefcase(wrist);
+                    (pistol, muzzle) = BuildPistol(wrist);
+                }
             }
 
             var pc = root.AddComponent<PlayerController>();
@@ -250,6 +255,12 @@ namespace OfficeSupply
             anim.armR = arms[1];
             anim.elbowL = elbows[0];
             anim.elbowR = elbows[1];
+
+            var gun = root.AddComponent<Gun>();
+            gun.model = pistol.gameObject;
+            gun.muzzle = muzzle;
+            gun.briefcase = root.GetComponentsInChildren<Transform>(true).First(t => t.name == "Briefcase").gameObject;
+            pistol.gameObject.SetActive(false);
 
             SetLayerRecursive(root, IgnoreRaycastLayer); // camera collision ignores the player
             return root;
@@ -344,6 +355,24 @@ namespace OfficeSupply
             var thumb = Group(hand, "Thumb", new Vector3(-side * 0.012f, -0.03f, 0.04f));
             thumb.localRotation = Quaternion.Euler(28f, 0f, -side * (10f + curl * 0.4f));
             Make(PrimitiveType.Capsule, thumb, "Segment", new Vector3(0f, -0.028f, 0f), new Vector3(0.021f, 0.032f, 0.021f), skin, false);
+        }
+
+        /// <summary>
+        /// A compact pistol in the right hand. The arm hangs along the wrist's -Y, so the barrel points that way (forward
+        /// once the arm is raised to aim) and the grip runs down the hand's -Z. Returns the pistol and its muzzle.
+        /// </summary>
+        static (Transform pistol, Transform muzzle) BuildPistol(Transform wrist)
+        {
+            var metal = Palette.Get("Gunmetal", new Color(0.12f, 0.12f, 0.13f), 0.55f, 0.7f);
+            var grip = Palette.Get("GunGrip", new Color(0.06f, 0.06f, 0.06f), 0.25f);
+            var g = Group(wrist, "Pistol", new Vector3(0f, -0.085f, 0.015f));
+            Box(g, "Slide", new Vector3(0f, -0.07f, 0.035f), new Vector3(0.028f, 0.19f, 0.04f), metal, false);
+            Box(g, "Frame", new Vector3(0f, -0.06f, 0.008f), new Vector3(0.026f, 0.15f, 0.02f), metal, false);
+            Box(g, "Grip", new Vector3(0f, 0.005f, -0.04f), new Vector3(0.03f, 0.045f, 0.1f), grip, false, Quaternion.Euler(-14f, 0f, 0f));
+            Box(g, "TriggerGuard", new Vector3(0f, -0.035f, -0.012f), new Vector3(0.006f, 0.04f, 0.022f), metal, false);
+            Box(g, "Sight", new Vector3(0f, -0.15f, 0.058f), new Vector3(0.006f, 0.01f, 0.008f), metal, false);
+            var muzzle = Group(g, "Muzzle", new Vector3(0f, -0.17f, 0.035f));
+            return (g, muzzle);
         }
 
         static void BuildBriefcase(Transform wrist)

@@ -18,7 +18,7 @@ namespace OfficeSupply.EditorTools
         const string VersionFile = "Assets/Generated/SceneVersion.txt";
 
         /// <summary>Bump when the generated content changes; the scene is rebuilt on next editor load.</summary>
-        const string SceneVersion = "12";
+        const string SceneVersion = "13";
 
         static bool SceneIsCurrent =>
             File.Exists(ScenePath) && File.Exists(VersionFile) && File.ReadAllText(VersionFile).Trim() == SceneVersion;
@@ -86,8 +86,10 @@ namespace OfficeSupply.EditorTools
         static void MarkStatic()
         {
             if (OfficeWorld.WorldRoot == null) return;
+            // Everything except things that can move (knockable props and cars have a rigidbody)
             foreach (var tr in OfficeWorld.WorldRoot.GetComponentsInChildren<Transform>(true))
-                GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticEditorFlags.BatchingStatic);
+                if (tr.GetComponentInParent<Rigidbody>(true) == null)
+                    GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticEditorFlags.BatchingStatic);
         }
 
         static Material SaveMaterial(string name, Palette.Spec spec)

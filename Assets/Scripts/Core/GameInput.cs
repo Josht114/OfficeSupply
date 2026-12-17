@@ -22,6 +22,10 @@ namespace OfficeSupply
         public static bool ToggleHelpPressed => Input.GetKeyDown(KeyCode.H);
         public static bool InteractPressed => Input.GetKeyDown(KeyCode.E);
         public static bool Brake => Input.GetKey(KeyCode.Space);
+        public static bool FirePressed => Input.GetMouseButtonDown(0);
+        public static bool AimHeld => Input.GetMouseButton(1);
+        public static bool EquipPressed => Input.GetKeyDown(KeyCode.G);
+        public static bool ReloadPressed => Input.GetKeyDown(KeyCode.R);
 #elif ENABLE_INPUT_SYSTEM
         static Keyboard K => Keyboard.current;
         static Mouse M => Mouse.current;
@@ -45,6 +49,10 @@ namespace OfficeSupply
         public static bool ToggleHelpPressed => K != null && K.hKey.wasPressedThisFrame;
         public static bool InteractPressed => K != null && K.eKey.wasPressedThisFrame;
         public static bool Brake => K != null && K.spaceKey.isPressed;
+        public static bool FirePressed => M != null && M.leftButton.wasPressedThisFrame;
+        public static bool AimHeld => M != null && M.rightButton.isPressed;
+        public static bool EquipPressed => K != null && K.gKey.wasPressedThisFrame;
+        public static bool ReloadPressed => K != null && K.rKey.wasPressedThisFrame;
 #else
         public static Vector2 Move => Vector2.zero;
         public static Vector2 Look => Vector2.zero;
@@ -56,6 +64,10 @@ namespace OfficeSupply
         public static bool ToggleHelpPressed => false;
         public static bool InteractPressed => false;
         public static bool Brake => false;
+        public static bool FirePressed => false;
+        public static bool AimHeld => false;
+        public static bool EquipPressed => false;
+        public static bool ReloadPressed => false;
 #endif
     }
 }

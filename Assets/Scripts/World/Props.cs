@@ -44,6 +44,7 @@ namespace OfficeSupply
                     Cyl(car, "Hub", wheelPos + new Vector3(0.01f * s, 0f, 0f), 0.36f, 0.25f, chrome, false, Quaternion.Euler(0f, 0f, 90f));
                 }
             }
+            Knockable.Attach(car.gameObject, 1200f, 3f, isCar: true);    // drivable, and shunted when hit
             return car;
         }
 
@@ -70,6 +71,7 @@ namespace OfficeSupply
             Box(g, "Arm", new Vector3(0f, 5.95f, 0.7f), new Vector3(0.1f, 0.1f, 1.4f), pole, false);
             Box(g, "Head", new Vector3(0f, 5.9f, 1.35f), new Vector3(0.32f, 0.12f, 0.55f), pole, false);
             Box(g, "Lamp", new Vector3(0f, 5.835f, 1.35f), new Vector3(0.26f, 0.02f, 0.45f), lamp, false);
+            Knockable.Attach(g.gameObject, 120f, 2f);                       // a car can knock it over
         }
 
         /// <summary>Park bench; a seated person faces local +Z.</summary>
@@ -81,7 +83,8 @@ namespace OfficeSupply
             Box(g, "Seat", new Vector3(0f, 0.45f, 0f), new Vector3(1.8f, 0.07f, 0.45f), wood);
             Box(g, "Back", new Vector3(0f, 0.75f, -0.22f), new Vector3(1.8f, 0.35f, 0.05f), wood, true, Quaternion.Euler(-10f, 0f, 0f));
             for (int s = -1; s <= 1; s += 2)
-                Box(g, "Leg", new Vector3(0.8f * s, 0.22f, 0f), new Vector3(0.06f, 0.44f, 0.45f), iron, false);
+                Box(g, "Leg", new Vector3(0.8f * s, 0.22f, 0f), new Vector3(0.06f, 0.44f, 0.45f), iron);
+            Knockable.Attach(g.gameObject, 45f, 2f);
         }
 
         public static void Bin(Transform parent, Vector3 pos, Color color, string name = "Bin")
@@ -90,6 +93,7 @@ namespace OfficeSupply
             var g = Group(parent, name, pos);
             Cyl(g, "Body", new Vector3(0f, 0.45f, 0f), 0.5f, 0.9f, mat);
             Cyl(g, "Lid", new Vector3(0f, 0.92f, 0f), 0.54f, 0.05f, Palette.Get("BlackPlastic", new Color(0.08f, 0.08f, 0.09f), 0.5f), false);
+            Knockable.Attach(g.gameObject, 15f, 1.5f);
         }
 
         /// <summary>Shopping trolley; the handle is at local -Z.</summary>

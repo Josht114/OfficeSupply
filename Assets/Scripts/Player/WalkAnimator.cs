@@ -10,7 +10,11 @@ namespace OfficeSupply
         public Transform legL, legR, kneeL, kneeR;
         public Transform armL, armR, elbowL, elbowR;
 
-        float phase, smoothSpeed, airBlend, hipsBaseY;
+        /// <summary>Hold the right arm out along the line of sight (the pistol), pitched with the camera.</summary>
+        public bool aimRightArm;
+        public float aimPitch;
+
+        float phase, smoothSpeed, airBlend, hipsBaseY, aimBlend;
 
         void Start()
         {
@@ -58,6 +62,11 @@ namespace OfficeSupply
             qArmL = Quaternion.Slerp(qArmL, Quaternion.Euler(-25f, 0f, -35f), airBlend);
             qArmR = Quaternion.Slerp(qArmR, Quaternion.Euler(-10f, 0f, 25f), airBlend);
             qElbL = Quaternion.Slerp(qElbL, Quaternion.Euler(-45f, 0f, 0f), airBlend);
+
+            // Pistol arm: straight out in front, tipped down as the camera looks down
+            aimBlend = Mathf.MoveTowards(aimBlend, aimRightArm ? 1f : 0f, dt * 8f);
+            qArmR = Quaternion.Slerp(qArmR, Quaternion.Euler(-90f + aimPitch, -6f, 0f), aimBlend);
+            qElbR = Quaternion.Slerp(qElbR, Quaternion.Euler(-4f, 0f, 0f), aimBlend);
 
             legL.localRotation = qLegL;
             legR.localRotation = qLegR;

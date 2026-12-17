@@ -68,6 +68,8 @@ namespace OfficeSupply
             if (mat.shader != FindShader()) mat.shader = FindShader();
 
             mat.color = spec.color;
+            // Cars and other things that can move aren't static-batched, so let identical shapes draw instanced
+            mat.enableInstancing = true;
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", spec.color);
             if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", spec.smoothness);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", spec.smoothness);
