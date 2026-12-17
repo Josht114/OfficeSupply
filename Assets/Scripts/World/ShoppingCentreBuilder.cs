@@ -42,7 +42,7 @@ namespace OfficeSupply
             dark = Palette.Get("Mall_Dark", new Color(0.16f, 0.17f, 0.19f), 0.4f);
             plantGreen = Palette.Get("PlantGreen", new Color(0.2f, 0.5f, 0.22f), 0.3f);
             soil = Palette.Get("Soil", new Color(0.25f, 0.17f, 0.1f), 0.1f);
-            bench = Palette.Get("ShopWood", new Color(0.55f, 0.38f, 0.22f), 0.4f);
+            bench = Palette.Get("ShopWood", new Color(0.6f, 0.42f, 0.26f), 0.45f);
 
             float x0 = P.MallX0, x1 = P.MallX1, z0 = P.MallZ0, z1 = P.MallZ1;
             float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f, len = z1 - z0;

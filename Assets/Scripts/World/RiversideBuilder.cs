@@ -19,12 +19,12 @@ namespace OfficeSupply
             var t = Group(parent, "Riverside");
             stone = Palette.Get("Coping", new Color(0.66f, 0.64f, 0.6f), 0.15f);
             rail = Palette.Get("RailingBlack", new Color(0.08f, 0.09f, 0.1f), 0.5f, 0.6f);
-            hedge = Palette.Get("Hedge", new Color(0.13f, 0.3f, 0.12f), 0.08f);
+            hedge = Palette.Get("Hedge", new Color(0.2f, 0.38f, 0.16f), 0.1f);
             lawn = Palette.Get("Lawn", new Color(0.33f, 0.55f, 0.22f), 0.08f);
             soil = Palette.Get("Soil", new Color(0.25f, 0.17f, 0.1f), 0.1f);
             paving = Palette.Get("GardenGravel", new Color(0.8f, 0.75f, 0.65f), 0.15f);
             lampGlow = Palette.Emissive("GardenLamp", new Color(1f, 0.88f, 0.6f), 1.5f);
-            wood = Palette.Get("ShopWood", new Color(0.55f, 0.38f, 0.22f), 0.4f);
+            wood = Palette.Get("ShopWood", new Color(0.6f, 0.42f, 0.26f), 0.45f);
             steel = Palette.Get("Steel", new Color(0.72f, 0.74f, 0.76f), 0.75f, 0.9f);
 
             River(Group(t, "River"), rng);
