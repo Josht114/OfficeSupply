@@ -34,7 +34,7 @@ namespace OfficeSupply
             Ground(Group(t, "Ground"));
             Roundabout(Group(t, "Roundabout"));
             Crossings(Group(t, "Crossings"));
-            SupermarketPlot(Group(t, "Supermarket Plot"), rng);
+            RiversideBuilder.Build(t, rng);
             OfficePlot(Group(t, "Office Plot"), rng);
             GymPlot(Group(t, "Gym Plot"), rng);
             DriveThrus(Group(t, "Drive Thrus"));
@@ -48,7 +48,8 @@ namespace OfficeSupply
             Occupy(P.FenceX1 - 0.5f, P.FenceX1 + 0.5f, P.FenceZ0, P.FenceZ1);
 
             // Buildings
-            SupermarketBuilder.Build(parent, rng, Pos(P.Supermarket), P.Supermarket.Yaw);
+            SupermarketBuilder.Build(parent, rng, P.Supermarket);
+            ShoppingCentreBuilder.Build(parent, rng);
             FastFoodBuilder.Build(parent, Pos(P.Burger), P.Burger.Yaw);
             FastFoodBuilder.PoleSign(parent, new Vector3(-52.8f, 0f, -36f), 90f);
             CoffeeShopBuilder.Build(parent, Pos(P.Coffee), P.Coffee.Yaw);
@@ -68,7 +69,7 @@ namespace OfficeSupply
             Props.Car(t, new Vector3(P.MainX + 2.2f, RoadY, -75f), 0f, Props.RandomCarColor(rng));
             Props.Car(t, new Vector3(P.MainX - 2.2f, RoadY, -128f), 180f, Props.RandomCarColor(rng));
             Props.Car(t, new Vector3(8f, RoadY, P.RoundZ - 1.75f), 90f, Props.RandomCarColor(rng));
-            Props.Car(t, new Vector3(P.RoundX - 1.75f, RoadY, 45f), 180f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.RoundX - 1.75f, RoadY, 16f), 180f, Props.RandomCarColor(rng));
             Props.Car(t, new Vector3(-82f, RoadY, P.HillRoadZ + 1.75f), -90f, Props.RandomCarColor(rng));
             Props.Car(t, new Vector3(P.WestStreetX + 1.75f, RoadY, 10f), 0f, Props.RandomCarColor(rng));
             Props.Car(t, new Vector3(-30f, RoadY, P.NorthRoadZ - 1.75f), 90f, Props.RandomCarColor(rng));
@@ -88,6 +89,11 @@ namespace OfficeSupply
         {
             foreach (var a in P.Areas)
             {
+                if (a.Kind == global::OfficeSupply.Ground.Water || a.Kind == global::OfficeSupply.Ground.Park)
+                {
+                    Occupy(a.X0, a.X1, a.Z0, a.Z1);                  // drawn by RiversideBuilder
+                    continue;
+                }
                 Material mat; float top;
                 switch (a.Kind)
                 {
@@ -173,15 +179,6 @@ namespace OfficeSupply
         }
 
         // ------------------------------------------------------------------ plots (details on top of the ground)
-        static void SupermarketPlot(Transform t, System.Random rng)
-        {
-            Props.ParkingRow(t, -50.5f, 9, -11f, 5f, LotY, 180f, 0.6f, rng);
-            Props.ParkingRow(t, -50.5f, 9, 0.5f, 5f, LotY, 0f, 0.6f, rng);
-            Box(t, "AisleArrow", new Vector3(-25.5f, LotY + 0.006f, -5f), new Vector3(2.5f, 0.01f, 0.3f), paint, false);
-            for (float x = -49f; x <= -31f; x += 6f)
-                Props.Tree(t, new Vector3(x, -0.15f, 27f), 0.9f, rng);
-        }
-
         static void OfficePlot(Transform t, System.Random rng)
         {
             foreach (float x in new[] { -9.5f, -7f, 4f, 6.5f })
@@ -339,8 +336,7 @@ namespace OfficeSupply
                 Props.StreetLight(t, new Vector3(x, 0f, P.EwN + 1.5f), 180f);
             foreach (float x in new[] { 8f, 30f })
                 Props.StreetLight(t, new Vector3(x, 0f, P.EwS - 0.5f), 0f);
-            foreach (float z in new[] { 10f, 40f })
-                Props.StreetLight(t, new Vector3(P.NsW - 0.5f, 0f, z), 90f);
+            Props.StreetLight(t, new Vector3(P.NsW - 0.5f, 0f, 12f), 90f);
             Props.StreetLight(t, new Vector3(P.NsE + 0.5f, 0f, 22f), -90f);
             foreach (float z in new[] { -37f, -48f })
                 Props.StreetLight(t, new Vector3(P.NsW - 0.5f, 0f, z), 90f);
@@ -353,8 +349,8 @@ namespace OfficeSupply
                 Props.StreetLight(t, new Vector3(x, 0f, P.HrN + 0.5f), 180f);
             foreach (float x in new[] { -85f, -40f })
                 Props.StreetLight(t, new Vector3(x, 0f, P.NrN + 0.5f), 180f);       // North Road
-            foreach (float x in new[] { 2f, 26f })
-                Props.StreetLight(t, new Vector3(x, 0f, P.OlN + 0.5f), 180f);       // Office Lane
+            foreach (float x in new[] { -20f, 15f, 40f })
+                Props.StreetLight(t, new Vector3(x, 0f, P.NrN + 0.5f), 180f);       // North Road, along the river
             Props.StreetLight(t, new Vector3(4f, 0f, P.MlN + 0.5f), 180f);          // Market Lane
             foreach (float z in new[] { -85f, -115f })
                 Props.StreetLight(t, new Vector3(P.MsE + 0.5f, 0f, z), -90f);       // Market Street

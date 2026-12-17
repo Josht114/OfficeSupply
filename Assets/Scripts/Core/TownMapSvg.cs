@@ -20,6 +20,7 @@ namespace OfficeSupply
         {
             { Ground.Road, "#46484e" }, { Ground.Pavement, "#d4d1c9" }, { Ground.Paving, "#dcb88f" },
             { Ground.CarPark, "#6d6f75" }, { Ground.Square, "#e8d8ba" },
+            { Ground.Water, "#4f8fb8" }, { Ground.Park, "#5f9e4a" },
         };
 
         static readonly Dictionary<Use, string> UseFill = new Dictionary<Use, string>
@@ -44,7 +45,7 @@ namespace OfficeSupply
             sb.Append($"<rect x=\"{F(Margin)}\" y=\"{F(Margin)}\" width=\"{F((MaxX - MinX) * S)}\" height=\"{F((MaxZ - MinZ) * S)}\" fill=\"#86b360\"/>\n");
 
             // Ground: roads first, then everything that sits on top of them
-            foreach (var kind in new[] { Ground.Road, Ground.CarPark, Ground.Pavement, Ground.Paving, Ground.Square })
+            foreach (var kind in new[] { Ground.Road, Ground.CarPark, Ground.Pavement, Ground.Paving, Ground.Square, Ground.Water, Ground.Park })
                 foreach (var a in TownPlan.Areas)
                     if (a.Kind == kind) Rect(sb, a.X0, a.X1, a.Z0, a.Z1, GroundFill[kind], null);
 
@@ -70,6 +71,14 @@ namespace OfficeSupply
                     else Rect(sb, c.x - 1.5f, c.x + 1.5f, c.z + t - 0.25f, c.z + t + 0.25f, "#ffffff", null);
             }
 
+            // Garden beds and car park bays drawn over their areas
+            for (int c = 0; c < 4; c++)
+                for (int r = 0; r < 2; r++)
+                {
+                    var (bx0, bx1, bz0, bz1) = TownPlan.GardenBed(c, r);
+                    Rect(sb, bx0, bx1, bz0, bz1, (c + r) % 2 == 0 ? "#3f7d34" : "#c77dab", "#2f5f28");
+                }
+
             // Buildings
             foreach (var b in TownPlan.Buildings)
                 Rect(sb, b.X0, b.X1, b.Z0, b.Z1, UseFill[b.Use], "#2b2b2b");
@@ -80,7 +89,9 @@ namespace OfficeSupply
             RoadName(sb, "MAIN ROAD", TownPlan.MainX, 45f, true);
             RoadName(sb, "MAIN ROAD", TownPlan.MainX, -125f, true);
             RoadName(sb, "NORTH ROAD", -80f, TownPlan.NorthRoadZ, false);
-            RoadName(sb, "OFFICE LANE", 12f, TownPlan.OfficeLaneZ, false);
+            RoadName(sb, "NORTH ROAD", 5f, TownPlan.NorthRoadZ, false);
+            RoadName(sb, "RIVER", 5f, (TownPlan.RiverZ0 + TownPlan.RiverZ1) / 2f, false, "#e6f2fa", 10f);
+            RoadName(sb, "GARDENS", (TownPlan.GardenX0 + TownPlan.GardenX1) / 2f, (TownPlan.GardenZ0 + TownPlan.GardenZ1) / 2f, false, "#ffffff", 9f);
             RoadName(sb, "MARKET LANE", 2f, TownPlan.MarketLaneZ, false);
             RoadName(sb, "MARKET STREET", TownPlan.MarketStX, -105f, true);
             RoadName(sb, "SOUTH ROAD", -20f, TownPlan.SouthRoadZ, false);
@@ -137,6 +148,8 @@ namespace OfficeSupply
             Key(GroundFill[Ground.CarPark], "Car park");
             Key(GroundFill[Ground.Pavement], "Pavement");
             Key(GroundFill[Ground.Square], "Square");
+            Key(GroundFill[Ground.Water], "Water");
+            Key(GroundFill[Ground.Park], "Gardens");
             Key("#d32f2f", "Roadblock");
             Key("#2f4f2f", "Fence");
 
@@ -163,6 +176,8 @@ namespace OfficeSupply
         {
             if (string.IsNullOrEmpty(b.Label)) return;
             float wPx = (b.X1 - b.X0) * S - 4f, hPx = (b.Z1 - b.Z0) * S - 4f;
+            bool vertical = hPx > wPx * 2f;                      // long thin buildings read along their length
+            if (vertical) (wPx, hPx) = (hPx, wPx);
             string text = b.Label.ToUpperInvariant().Replace("&", "&amp;");
             var words = text.Split(' ');
             int longest = 1;
@@ -179,8 +194,10 @@ namespace OfficeSupply
                 else { if (line.Length > 0) lines.Add(line); line = word; }
             }
             if (line.Length > 0) lines.Add(line);
-            float cx = Px((b.X0 + b.X1) / 2f), cy = Py((b.Z0 + b.Z1) / 2f) - (lines.Count - 1) * size * 0.55f + size * 0.35f;
-            sb.Append($"<text x=\"{F(cx)}\" y=\"{F(cy)}\" font-size=\"{F(size)}\" text-anchor=\"middle\" fill=\"#fff\" font-weight=\"bold\">");
+            float mx = Px((b.X0 + b.X1) / 2f), my = Py((b.Z0 + b.Z1) / 2f);
+            float cx = mx, cy = my - (lines.Count - 1) * size * 0.55f + size * 0.35f;
+            string rot = vertical ? $" transform=\"rotate(-90 {F(mx)} {F(my)})\"" : "";
+            sb.Append($"<text x=\"{F(cx)}\" y=\"{F(cy)}\" font-size=\"{F(size)}\" text-anchor=\"middle\" fill=\"#fff\" font-weight=\"bold\"{rot}>");
             for (int i = 0; i < lines.Count; i++)
                 sb.Append($"<tspan x=\"{F(cx)}\" dy=\"{(i == 0 ? "0" : F(size * 1.1f))}\">{lines[i]}</tspan>");
             sb.Append("</text>\n");
