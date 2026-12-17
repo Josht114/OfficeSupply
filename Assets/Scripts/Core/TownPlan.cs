@@ -129,6 +129,8 @@ namespace OfficeSupply
         public const float RiverZ0 = 50.5f, RiverZ1 = 56f, RiverX0 = -53.5f, EastEdge = 50f;
         public const float GardenX0 = -36.5f, GardenX1 = -4f, GardenZ0 = 28.5f, GardenZ1 = 48.5f;
         public const float RiverLotX0 = -4f, RiverLotX1 = 34.5f;
+        // East Road's bridge over the river: it humps up from BridgeZ0 to North Road, footways included
+        public const float BridgeZ0 = 44f, BridgeRise = 0.6f, BridgeX0 = SpurX - ArmW / 2f - Walk, BridgeX1 = SpurX + ArmW / 2f + Walk;
         public const float RoofParkX0 = -96f, RoofParkX1 = -68f, RoofParkZ0 = -90f, RoofParkZ1 = -51f;
         public const float RoofParkRampX0 = -100f, RoofParkH = 4.5f;
         public const float SquareX0 = MainE + Walk, SquareX1 = -4f, SquareZ0 = -122f, SquareZ1 = -88f;
@@ -153,7 +155,7 @@ namespace OfficeSupply
         /// <summary>Where roads cross the fence: the stretch of fence line (x0..x1, z0..z1) to close off.</summary>
         public static readonly List<Area> Roadblocks = new List<Area>();
 
-        public static Placement Supermarket, Burger, Coffee, Gym, Tower, Office, MultiStorey, RoofPark, Mall, Guildhall;
+        public static Placement Supermarket, Burger, Coffee, Gym, Tower, Office, MultiStorey, RoofPark, Mall, Guildhall, Pyramid;
 
         static TownPlan()
         {
@@ -212,11 +214,12 @@ namespace OfficeSupply
                 ("Birch House", -123f, -99f, 121f, 147f, -90f, 15f),
                 ("Cedar Court", -123f, -99f, 153f, 180f, -90f, 21f),
                 ("Hazel House", -70f, -50f, 168f, 190f, 180f, 12f),
-                ("Maple Court", -34f, -4f, 150f, 180f, 0f, 18f),
-                ("Willow House", 4f, 32f, 150f, 180f, 90f, 15f),
                 ("Rowan Court", -20f, 32f, 113f, 130f, 0f, 21f),
                 ("Poplar House", -10f, 32f, 70f, 105f, 180f, 18f),
             };
+            // A giant glass pyramid with an indoor snow slope and a skatepark, facing the east arm
+            Pyramid = Place("The Pyramid", Use.Leisure, 1f, 163.5f, 0f, 64f, 36f, 35f);
+
             foreach (var f in flats)
             {
                 bool sideways = System.Math.Abs(f.yaw) == 90f;
@@ -344,6 +347,8 @@ namespace OfficeSupply
             RoadX("High Road", HighRoadZ, ArmW, WwE, RingNwArmX - ArmW / 2f);
             RoadX("High Road", HighRoadZ, ArmW, RingNeArmX + ArmW / 2f, ErW);
             RoadZ("East Road", EastRoadX, ArmW, NrN, HiN);
+            RoadZ("East Road", EastRoadX, ArmW, OlN, BridgeZ0);                  // from Office Lane to the bridge
+            RoadZ("Bridge Road", EastRoadX, ArmW, BridgeZ0, NrS);
             RoadZ("Grove Lane", GroveLaneX, ArmW, NrN, RingSouthEastArmZ - ArmW / 2f);
             float far = ArmW / 2f;
             RoadX("Ring South-East Arm", RingSouthEastArmZ, ArmW, BigX + RingReach(BigZ - RingSouthEastArmZ + far), GroveLaneX + far);
@@ -391,12 +396,18 @@ namespace OfficeSupply
             // North Road and Office Lane
             Walkway(WsE, MainW0, NrS - Walk, NrS);
             Walkway(WsE, MainW0, NrN, NrN + Walk);
-            Walkway(MainE, EastEdge, NrS - Walk, NrS);
+            Walkway(MainE, BridgeX0, NrS - Walk, NrS);
+            Walkway(BridgeX1, EastEdge, NrS - Walk, NrS);
             Walkway(MainE, GroveLaneX - ArmW / 2f, NrN, NrN + Walk);                // broken by Grove Lane and East Road
             Walkway(GroveLaneX + ArmW / 2f, ErW, NrN, NrN + Walk);
             Walkway(ErE, EastEdge, NrN, NrN + Walk);
             Walkway(SpurE, EastEdge, OlS - Walk, OlS);
-            Walkway(SpurW, EastEdge, OlN, OlN + Walk);
+            Walkway(SpurE, EastEdge, OlN, OlN + Walk);
+            // East Road from Office Lane over the bridge
+            Walkway(BridgeX0, SpurW, OlN + Walk, BridgeZ0);
+            Walkway(SpurE, BridgeX1, OlN + Walk, BridgeZ0);
+            Add("Bridge Footway", Ground.Pavement, BridgeX0, SpurW, BridgeZ0, NrS);
+            Add("Bridge Footway", Ground.Pavement, SpurE, BridgeX1, BridgeZ0, NrS);
 
             // Market Lane, Market Street and South Road
             Walkway(MsE, MsE + Walk, MlS, MlN);                         // round the corner at the east end
@@ -468,8 +479,10 @@ namespace OfficeSupply
             Add("Supermarket Forecourt", Ground.Paving, -25.5f, NsW - Walk, EwN + Walk, 20.5f);
 
             // Riverside: the river along North Road, a path along its bank, formal gardens and a car park
-            Add("River", Ground.Water, RiverX0, EastEdge, RiverZ0, RiverZ1, true);
-            Add("Riverside Walk", Ground.Paving, MallX0, EastEdge, GardenZ1, RiverZ0);
+            Add("River", Ground.Water, RiverX0, BridgeX0, RiverZ0, RiverZ1, true);
+            Add("River", Ground.Water, BridgeX1, EastEdge, RiverZ0, RiverZ1, true);
+            Add("Riverside Walk", Ground.Paving, MallX0, BridgeX0, GardenZ1, RiverZ0);
+            Add("Riverside Walk", Ground.Paving, BridgeX1, EastEdge, GardenZ1, RiverZ0);
             Add("Gardens", Ground.Park, GardenX0, GardenX1, GardenZ0, GardenZ1);
             Lot(RiverLotX0, RiverLotX1, GardenZ0, GardenZ1, "Riverside Car Park");
             Add("Garden Walk", Ground.Paving, NsW - Walk, SpurW - Walk, NorthArmEndZ, GardenZ0);

@@ -28,6 +28,7 @@ namespace OfficeSupply
             steel = Palette.Get("Steel", new Color(0.72f, 0.74f, 0.76f), 0.75f, 0.9f);
 
             River(Group(t, "River"), rng);
+            Bridge(Group(t, "Bridge"));
             RiversideWalk(Group(t, "Riverside Walk"));
             Gardens(Group(t, "Gardens"), rng);
             CarPark(Group(t, "Riverside Car Park"), rng);
@@ -42,17 +43,20 @@ namespace OfficeSupply
             NoShadows(Box(t, "Water", new Vector3(cx, WaterTop - 0.05f, cz), new Vector3(len, 0.1f, z1 - z0), water));
 
             // Stone copings on both banks and across the west end, railings on top
+            // (both banks are broken by the bridge)
             foreach (float z in new[] { z0 + 0.2f, z1 - 0.2f })
-            {
-                Box(t, "Coping", new Vector3(cx, 0.15f, z), new Vector3(len, 0.3f, 0.4f), stone);
-                Railing(t, new Vector3(x0, 0.3f, z), new Vector3(x1, 0.3f, z));
-            }
+                foreach (var (a, b) in new[] { (x0, P.BridgeX0), (P.BridgeX1, x1) })
+                {
+                    Box(t, "Coping", new Vector3((a + b) / 2f, 0.15f, z), new Vector3(b - a, 0.3f, 0.4f), stone);
+                    Railing(t, new Vector3(a, 0.3f, z), new Vector3(b, 0.3f, z));
+                }
             Box(t, "Coping", new Vector3(x0 + 0.2f, 0.15f, cz), new Vector3(0.4f, 0.3f, z1 - z0), stone);
             Railing(t, new Vector3(x0 + 0.2f, 0.3f, z0 + 0.2f), new Vector3(x0 + 0.2f, 0.3f, z1 - 0.2f));
 
             // Invisible walls along the railings so the player stays out of the water
             foreach (float z in new[] { z0 + 0.2f, z1 - 0.2f })
-                Blocker(t, new Vector3(cx, 1.5f, z), new Vector3(len, 3f, 0.4f));
+                foreach (var (a, b) in new[] { (x0, P.BridgeX0), (P.BridgeX1, x1) })
+                    Blocker(t, new Vector3((a + b) / 2f, 1.5f, z), new Vector3(b - a, 3f, 0.4f));
             Blocker(t, new Vector3(x0 + 0.2f, 1.5f, cz), new Vector3(0.4f, 3f, z1 - z0));
 
             // A few ducks
@@ -71,6 +75,83 @@ namespace OfficeSupply
         }
 
         /// <summary>Black railing between two points along X or Z: posts every 2 m, two rails.</summary>
+        // ------------------------------------------------------------------ bridge
+        /// <summary>Height of the bridge's road surface at z: level with the road at both ends, humped over the river.</summary>
+        public static float BridgeY(float z)
+        {
+            float f = Mathf.Clamp01((z - P.BridgeZ0) / (P.NrS - P.BridgeZ0));
+            return OutsideBuilder.RoadY + P.BridgeRise * Mathf.Sin(f * Mathf.PI);
+        }
+
+        /// <summary>
+        /// East Road's humped bridge from the Office Lane side to North Road: an asphalt deck between raised footways,
+        /// stone parapets and fascias over the water, and steps up from the riverside walk on both sides.
+        /// </summary>
+        static void Bridge(Transform t)
+        {
+            var asphalt = Palette.Get("Asphalt", new Color(0.17f, 0.17f, 0.19f), 0.3f);
+            var pavement = Palette.Get("Pavement", new Color(0.68f, 0.67f, 0.64f), 0.2f);
+            var paving = Palette.Get("PathPaving", new Color(0.72f, 0.58f, 0.46f), 0.2f);
+            var paint = Palette.Get("LinePaint", new Color(0.95f, 0.95f, 0.92f), 0.3f);
+            float z0 = P.BridgeZ0, z1 = P.NrS, x0 = P.BridgeX0, x1 = P.BridgeX1;
+            float rw = P.SpurE - P.SpurW, fw = P.SpurW - x0;
+            const float kerb = 0.12f;
+
+            int n = Mathf.CeilToInt(z1 - z0);
+            for (int i = 0; i < n; i++)
+            {
+                float za = z0 + (z1 - z0) * i / n, zb = z0 + (z1 - z0) * (i + 1) / n, zc = (za + zb) / 2f;
+                float ya = BridgeY(za), yb = BridgeY(zb), yc = (ya + yb) / 2f, run = zb - za;
+                float seg = Mathf.Sqrt(run * run + (yb - ya) * (yb - ya)) + 0.06f;
+                var tilt = Quaternion.Euler(-Mathf.Atan2(yb - ya, run) * Mathf.Rad2Deg, 0f, 0f);
+                bool overWater = zc > P.RiverZ0 - 0.2f && zc < P.RiverZ1 + 0.2f;
+
+                // Deck, footways with their kerbs, and a filling down to the ground on land
+                Box(t, "Deck", new Vector3(P.SpurX, yc - 0.15f, zc), new Vector3(rw, 0.3f, seg), asphalt, true, tilt);
+                foreach (float fx in new[] { x0 + fw / 2f, x1 - fw / 2f })
+                    Box(t, "Footway", new Vector3(fx, yc + kerb - 0.2f, zc), new Vector3(fw, 0.4f, seg), pavement, true, tilt);
+                if (i % 3 == 0)
+                    Box(t, "CentreDash", new Vector3(P.SpurX, yc + 0.006f, zc), new Vector3(0.15f, 0.01f, Mathf.Min(1.4f, seg)), paint, false, tilt);
+                float low = Mathf.Min(ya, yb) - 0.25f;
+                if (overWater)
+                {
+                    // Stone fascia on each side, hanging down towards the water like the face of a shallow arch
+                    float fTop = Mathf.Min(ya, yb) + kerb, fBottom = WaterTop - 0.02f;
+                    foreach (float sx in new[] { x0 + 0.15f, x1 - 0.15f })
+                        Box(t, "Fascia", new Vector3(sx, (fTop + fBottom) / 2f, zc), new Vector3(0.3f, fTop - fBottom, run + 0.02f), stone, false);
+                    Box(t, "Soffit", new Vector3(P.SpurX, low - 0.05f, zc), new Vector3(x1 - x0 - 0.4f, 0.1f, run + 0.02f), stone, false);
+                }
+                else if (low > -0.2f)
+                    Box(t, "Fill", new Vector3(P.SpurX, (low - 0.2f) / 2f, zc), new Vector3(x1 - x0, low + 0.2f, run + 0.02f), stone, false);
+
+                // Parapets from bank to bank
+                if (zc > P.RiverZ0 - 0.5f && zc < P.RiverZ1 + 0.5f)
+                    foreach (float sx in new[] { x0 + 0.2f, x1 - 0.2f })
+                        Box(t, "Parapet", new Vector3(sx, yc + kerb + 0.5f, zc), new Vector3(0.4f, 1f, seg), stone, true, tilt);
+            }
+
+            // Pillars at the ends of the parapets, with lamps on the north ones
+            foreach (float z in new[] { P.RiverZ0 - 0.6f, P.RiverZ1 + 0.6f })
+                foreach (float sx in new[] { x0 + 0.25f, x1 - 0.25f })
+                {
+                    float y = BridgeY(z) + kerb;
+                    Box(t, "Pillar", new Vector3(sx, y + 0.65f, z), new Vector3(0.6f, 1.3f, 0.6f), stone);
+                    Box(t, "PillarCap", new Vector3(sx, y + 1.35f, z), new Vector3(0.75f, 0.12f, 0.75f), stone, false);
+                    if (z > P.RiverZ1)
+                        Lamp(t, new Vector3(sx, y - 0.2f, z));
+                }
+
+            // Steps up from the riverside walk to the footways
+            float walkZ0 = P.GardenZ1, walkZ1 = P.RiverZ0, top = BridgeY((walkZ0 + walkZ1) / 2f) + kerb;
+            const int steps = 3;
+            for (int k = 1; k <= steps; k++)
+            {
+                float h = top * k / steps, depth = (steps + 1 - k) * 0.8f;
+                Box(t, "Step", new Vector3(x0 - depth / 2f, h / 2f, (walkZ0 + walkZ1) / 2f), new Vector3(depth, h, walkZ1 - walkZ0), paving);
+                Box(t, "Step", new Vector3(x1 + depth / 2f, h / 2f, (walkZ0 + walkZ1) / 2f), new Vector3(depth, h, walkZ1 - walkZ0), paving);
+            }
+        }
+
         static void Railing(Transform t, Vector3 a, Vector3 b)
         {
             var d = b - a;
@@ -100,6 +181,7 @@ namespace OfficeSupply
             float z = (P.GardenZ1 + P.RiverZ0) / 2f;
             for (float x = P.MallX0 + 6f; x < P.EastEdge - 3f; x += 12f)
             {
+                if (x > P.BridgeX0 - 4f && x < P.BridgeX1 + 4f) continue;       // the bridge and its steps
                 Props.Bench(t, new Vector3(x, 0f, z + 0.3f), 0f);              // looking out over the river
                 Lamp(t, new Vector3(x + 6f, 0f, P.GardenZ1 + 0.25f));
             }

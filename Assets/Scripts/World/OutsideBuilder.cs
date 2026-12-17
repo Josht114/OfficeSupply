@@ -56,6 +56,7 @@ namespace OfficeSupply
             foreach (var b in P.Buildings)
                 if (b.Use == Use.Homes) FlatsBuilder.Build(parent, b, rng);
             OldTownBuilder.Build(parent, rng);
+            PyramidBuilder.Build(parent, P.Pyramid, rng);
             FastFoodBuilder.Build(parent, Pos(P.Burger), P.Burger.Yaw);
             FastFoodBuilder.PoleSign(parent, new Vector3(-52.8f, 0f, -36f), 90f);
             CoffeeShopBuilder.Build(parent, Pos(P.Coffee), P.Coffee.Yaw);
@@ -101,7 +102,7 @@ namespace OfficeSupply
         {
             foreach (var a in P.Areas)
             {
-                if (a.Kind == global::OfficeSupply.Ground.Water || a.Kind == global::OfficeSupply.Ground.Park)
+                if (a.Kind == global::OfficeSupply.Ground.Water || a.Kind == global::OfficeSupply.Ground.Park || a.Name.StartsWith("Bridge"))
                 {
                     Occupy(a.X0, a.X1, a.Z0, a.Z1);                  // drawn by RiversideBuilder
                     continue;
