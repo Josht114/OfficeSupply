@@ -15,7 +15,7 @@ namespace OfficeSupply
     {
         public const float RoadY = -0.12f, LotY = -0.06f;
 
-        static Material pavement, paving, asphalt, lot, paint, grass, squareStone;
+        static Material pavement, paving, asphalt, lot, paint, grass, squareStone, cobbles;
         static readonly List<Rect> occupied = new List<Rect>();
 
         public static void Build(Transform parent, System.Random rng)
@@ -26,11 +26,12 @@ namespace OfficeSupply
             pavement = Palette.Get("Pavement", new Color(0.68f, 0.67f, 0.64f), 0.2f);
             paving = Palette.Get("PathPaving", new Color(0.72f, 0.58f, 0.46f), 0.2f);
             squareStone = Palette.Get("SquareStone", new Color(0.8f, 0.76f, 0.68f), 0.2f);
+            cobbles = Palette.Get("Cobbles", new Color(0.5f, 0.46f, 0.41f), 0.25f);
             asphalt = Palette.Get("Asphalt", new Color(0.17f, 0.17f, 0.19f), 0.3f);
             lot = Palette.Get("LotAsphalt", new Color(0.24f, 0.24f, 0.26f), 0.25f);
             paint = Palette.Get("LinePaint", new Color(0.95f, 0.95f, 0.92f), 0.3f);
 
-            Box(t, "Grass", new Vector3(-40f, -0.25f, -40f), new Vector3(450f, 0.2f, 450f), grass);
+            Box(t, "Grass", new Vector3(-40f, -0.25f, 10f), new Vector3(500f, 0.2f, 500f), grass);
             Ground(Group(t, "Ground"));
             Roundabout(Group(t, "Roundabout"));
             Crossings(Group(t, "Crossings"));
@@ -46,10 +47,15 @@ namespace OfficeSupply
             Occupy(P.FenceX0 - 0.5f, P.FenceX1 + 0.5f, P.FenceZ0 - 0.5f, P.FenceZ0 + 0.5f);
             Occupy(P.FenceX0 - 0.5f, P.FenceX0 + 0.5f, P.FenceZ0, P.FenceZ1);
             Occupy(P.FenceX1 - 0.5f, P.FenceX1 + 0.5f, P.FenceZ0, P.FenceZ1);
+            foreach (var w in P.OldWalls())
+                Occupy(w.x0 - 1f, w.x1 + 1f, w.z0 - 1f, w.z1 + 1f);
 
             // Buildings
             SupermarketBuilder.Build(parent, rng, P.Supermarket);
             ShoppingCentreBuilder.Build(parent, rng);
+            foreach (var b in P.Buildings)
+                if (b.Use == Use.Homes) FlatsBuilder.Build(parent, b, rng);
+            OldTownBuilder.Build(parent, rng);
             FastFoodBuilder.Build(parent, Pos(P.Burger), P.Burger.Yaw);
             FastFoodBuilder.PoleSign(parent, new Vector3(-52.8f, 0f, -36f), 90f);
             CoffeeShopBuilder.Build(parent, Pos(P.Coffee), P.Coffee.Yaw);
@@ -75,6 +81,12 @@ namespace OfficeSupply
             Props.Car(t, new Vector3(-30f, RoadY, P.NorthRoadZ - 1.75f), 90f, Props.RandomCarColor(rng));
             Props.Car(t, new Vector3(P.MarketStX - 1.75f, RoadY, -110f), 180f, Props.RandomCarColor(rng));
             Props.Car(t, new Vector3(-25f, RoadY, P.SouthRoadZ + 1.75f), -90f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.WestWayX - 1.75f, RoadY, 150f), 0f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(-110f, RoadY, P.RingWestArmZ + 1.75f), 90f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(10f, RoadY, P.RingEastArmZ - 1.75f), -90f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.EastRoadX + 1.75f, RoadY, 100f), 180f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(0f, RoadY, P.HighRoadZ - 1.75f), -90f, Props.RandomCarColor(rng));
+            Props.Car(t, new Vector3(P.RingNwArmX - 1.75f, RoadY, 175f), 0f, Props.RandomCarColor(rng));
 
             ScatterTrees(t, rng);
             Skyline(t, rng);
@@ -101,6 +113,7 @@ namespace OfficeSupply
                     case global::OfficeSupply.Ground.CarPark: mat = lot; top = LotY; break;
                     case global::OfficeSupply.Ground.Paving: mat = paving; top = 0f; break;
                     case global::OfficeSupply.Ground.Square: mat = squareStone; top = 0f; break;
+                    case global::OfficeSupply.Ground.Cobbles: mat = cobbles; top = 0f; break;
                     default: mat = pavement; top = 0f; break;
                 }
                 float thick = a.Kind == global::OfficeSupply.Ground.Road ? 0.1f : 0.15f;
@@ -110,7 +123,12 @@ namespace OfficeSupply
             }
         }
 
-        static bool NearRoundabout(float x, float z) => new Vector2(x - P.RoundX, z - P.RoundZ).magnitude < P.RoundR + 1.5f;
+        static bool NearRoundabout(float x, float z)
+        {
+            foreach (var r in P.Rings)
+                if (new Vector2(x - r.x, z - r.z).magnitude < r.r + 1.5f) return true;
+            return false;
+        }
 
         /// <summary>Dashed centre line, left out at junctions, crossings and the roundabout.</summary>
         static void CentreDashes(Transform t, Area road)
@@ -135,17 +153,41 @@ namespace OfficeSupply
         static void Roundabout(Transform t)
         {
             // The disc sits a hair above the arms so their ends don't flicker through it
-            Cyl(t, "Roundabout", new Vector3(P.RoundX, RoadY - 0.046f, P.RoundZ), P.RoundR * 2f, 0.1f, asphalt);
-            Occupy(P.RoundX - P.RoundR, P.RoundX + P.RoundR, P.RoundZ - P.RoundR, P.RoundZ + P.RoundR);
             var kerb = Palette.Get("Kerb", new Color(0.75f, 0.74f, 0.72f), 0.2f);
-            Cyl(t, "IslandKerb", new Vector3(P.RoundX, 0f, P.RoundZ), P.IslandR * 2f + 0.4f, 0.25f, kerb);
-            Cyl(t, "Island", new Vector3(P.RoundX, 0.005f, P.RoundZ), P.IslandR * 2f, 0.26f, grass, false);
-            Props.Tree(t, new Vector3(P.RoundX, 0.13f, P.RoundZ), 1.1f, new System.Random(7));
-            for (int k = 0; k < 24; k += 2)
+            var treeRng = new System.Random(7);
+            foreach (var ring in P.Rings)
             {
-                float a = k * Mathf.PI * 2f / 24f, r = (P.RoundR + P.IslandR) / 2f + 0.3f;
-                Box(t, "RingDash", new Vector3(P.RoundX + Mathf.Cos(a) * r, RoadY + 0.009f, P.RoundZ + Mathf.Sin(a) * r),
-                    new Vector3(0.15f, 0.01f, 1.4f), paint, false, Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f));
+                var c = new Vector3(ring.x, 0f, ring.z);
+                Cyl(t, "Roundabout", c + new Vector3(0f, RoadY - 0.046f, 0f), ring.r * 2f, 0.1f, asphalt);
+                Occupy(ring.x - ring.r, ring.x + ring.r, ring.z - ring.r, ring.z + ring.r);
+                Cyl(t, "IslandKerb", c, ring.island * 2f + 0.4f, 0.25f, kerb);
+                Cyl(t, "Island", c + new Vector3(0f, 0.005f, 0f), ring.island * 2f, 0.26f, grass, false);
+
+                // Lane dashes half way across the carriageway, roughly 1.4 m dashes with gaps
+                float rr = (ring.r + ring.island) / 2f + 0.3f;
+                int dashes = Mathf.Max(12, Mathf.RoundToInt(2f * Mathf.PI * rr / 3.2f / 2f) * 2);
+                for (int k = 0; k < dashes; k += 2)
+                {
+                    float a = k * Mathf.PI * 2f / dashes;
+                    Box(t, "RingDash", c + new Vector3(Mathf.Cos(a) * rr, RoadY + 0.009f, Mathf.Sin(a) * rr),
+                        new Vector3(0.15f, 0.01f, 1.4f), paint, false, Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f));
+                }
+
+                if (ring.island < 10f)
+                    Props.Tree(t, c + new Vector3(0f, 0.13f, 0f), 1.1f, treeRng);
+                else
+                {
+                    // A little wood on the big island, with a clearing in the middle
+                    for (int i = 0; i < 40; i++)
+                    {
+                        float a = (float)treeRng.NextDouble() * Mathf.PI * 2f;
+                        float d = 6f + (float)treeRng.NextDouble() * (ring.island - 9f);
+                        Props.Tree(t, c + new Vector3(Mathf.Cos(a) * d, 0.13f, Mathf.Sin(a) * d), 0.9f + (float)treeRng.NextDouble() * 0.6f, treeRng);
+                    }
+                    var stone = Palette.Get("Coping", new Color(0.66f, 0.64f, 0.6f), 0.15f);
+                    Cyl(t, "Plinth", c + new Vector3(0f, 0.6f, 0f), 3f, 1f, stone);
+                    Cyl(t, "Obelisk", c + new Vector3(0f, 3.6f, 0f), 0.9f, 5f, stone);
+                }
             }
         }
 
@@ -356,6 +398,26 @@ namespace OfficeSupply
                 Props.StreetLight(t, new Vector3(P.MsE + 0.5f, 0f, z), -90f);       // Market Street
             foreach (float x in new[] { -40f, -5f })
                 Props.StreetLight(t, new Vector3(x, 0f, P.SrS - 0.5f), 0f);         // South Road
+
+            // Round the six-way roundabout
+            foreach (float z in new[] { 95f, 130f, 165f })
+                Props.StreetLight(t, new Vector3(P.WwE + 0.5f, 0f, z), -90f);       // West Way
+            foreach (float x in new[] { -110f, 0f, 25f })
+                Props.StreetLight(t, new Vector3(x, 0f, P.HiS - 0.5f), 0f);         // High Road
+            foreach (float z in new[] { 85f, 160f })
+                Props.StreetLight(t, new Vector3(P.ErE + 0.5f, 0f, z), -90f);       // East Road
+            Props.StreetLight(t, new Vector3(P.GroveLaneX + 4f, 0f, 85f), -90f);    // Grove Lane
+            foreach (float z in new[] { 75f, 88f })
+                Props.StreetLight(t, new Vector3(P.MainE + 0.5f, 0f, z), -90f);     // Main Road up to the ring
+            foreach (float x in new[] { -110f, -98f })
+                Props.StreetLight(t, new Vector3(x, 0f, P.RingWestArmZ + 4f), 180f);
+            foreach (float x in new[] { -15f, 20f })
+                Props.StreetLight(t, new Vector3(x, 0f, P.RingEastArmZ - 4f), 0f);
+            foreach (float z in new[] { 170f })
+            {
+                Props.StreetLight(t, new Vector3(P.RingNwArmX + 4f, 0f, z), -90f);
+                Props.StreetLight(t, new Vector3(P.RingNeArmX - 4f, 0f, z), 90f);
+            }
         }
 
         static void CrossingBeacon(Transform parent, Vector3 pos)
@@ -389,10 +451,10 @@ namespace OfficeSupply
             var t = Group(parent, "Trees");
             int placed = 0, attempts = 0;
             var spots = new List<Vector2>();
-            while (placed < 200 && attempts < 9000)
+            while (placed < 320 && attempts < 14000)
             {
                 attempts++;
-                var p = new Vector2((float)rng.NextDouble() * 230f - 140f, (float)rng.NextDouble() * 240f - 165f);
+                var p = new Vector2((float)rng.NextDouble() * 260f - 170f, (float)rng.NextDouble() * 380f - 165f);
                 bool blocked = false;
                 foreach (var r in occupied)
                     if (p.x > r.xMin - 1.8f && p.x < r.xMax + 1.8f && p.y > r.yMin - 1.8f && p.y < r.yMax + 1.8f) { blocked = true; break; }
@@ -427,16 +489,22 @@ namespace OfficeSupply
                     Box(t, "Windows", basePos + new Vector3(0f, y, 0f), new Vector3(w + 0.06f, 1.4f, d + 0.06f), glass, false);
             }
 
-            for (float x = -150f; x <= 100f; x += 25f)
-                if (Mathf.Abs(x - P.MainX) > 12f && Mathf.Abs(x - P.RoundX) > 10f && Mathf.Abs(x - P.WestStreetX) > 10f)
-                {
-                    Block(new Vector3(x, 0f, 85f));
-                    Block(new Vector3(x, 0f, -178f));
-                }
-            for (float z = -170f; z <= 70f; z += 24f)
+            // A ring of distant buildings beyond the fence, kept off the roads that run out to it
+            bool OnRoad(float x, float z)
             {
-                if (Mathf.Abs(z - P.HillRoadZ) > 12f) Block(new Vector3(-178f, 0f, z));
-                Block(new Vector3(100f, 0f, z));
+                foreach (var a in P.Areas)
+                    if (a.Kind == global::OfficeSupply.Ground.Road && a.Contains(x, z, 13f)) return true;
+                return false;
+            }
+            for (float x = -175f; x <= 100f; x += 25f)
+            {
+                if (!OnRoad(x, 245f)) Block(new Vector3(x, 0f, 245f));
+                if (!OnRoad(x, -190f)) Block(new Vector3(x, 0f, -190f));
+            }
+            for (float z = -170f; z <= 230f; z += 24f)
+            {
+                if (!OnRoad(-185f, z)) Block(new Vector3(-185f, 0f, z));
+                if (!OnRoad(100f, z)) Block(new Vector3(100f, 0f, z));
             }
         }
     }

@@ -194,8 +194,11 @@ namespace OfficeSupply
                 float depth = xb - xa;
                 Box(inside, "BackRack", new Vector3(0f, 1.1f, -depth / 2f + 0.35f), new Vector3(unitLen - 1f, 2.2f, 0.5f), accent);
                 for (int s = 0; s < 3; s++)
+                {
+                    int n = rng.Next(10);
                     Box(inside, "Stock", new Vector3(0f, 0.5f + s * 0.6f, -depth / 2f + 0.62f), new Vector3(unitLen - 1.4f, 0.3f, 0.06f),
-                        Palette.Get("Product" + rng.Next(10), Color.HSVToRGB(rng.Next(10) / 10f, 0.65f, 0.9f), 0.45f), false);
+                        Palette.Get("Product" + n, Color.HSVToRGB(n / 10f, 0.65f, 0.9f), 0.45f), false);
+                }
                 Box(inside, "Table", new Vector3(-unitLen / 4f, 0.45f, 0f), new Vector3(1.4f, 0.9f, 1f), white);
                 Box(inside, "Table", new Vector3(unitLen / 4f, 0.45f, 0f), new Vector3(1.4f, 0.9f, 1f), white);
                 Box(inside, "Counter", new Vector3(unitLen / 2f - 1.1f, 0.5f, -depth / 2f + 1.6f), new Vector3(1.2f, 1f, 0.6f), accent);

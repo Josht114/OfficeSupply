@@ -13,20 +13,20 @@ namespace OfficeSupply
         public const string DefaultPath = "Docs/TownMap.svg";
 
         const float S = 4f; // pixels per metre
-        const float MinX = -114f, MaxX = 52f, MinZ = -152f, MaxZ = 74f;
+        const float MinX = -146f, MaxX = 52f, MinZ = -152f, MaxZ = 202f;
         const float Margin = 40f, LegendH = 90f;
 
         static readonly Dictionary<Ground, string> GroundFill = new Dictionary<Ground, string>
         {
             { Ground.Road, "#46484e" }, { Ground.Pavement, "#d4d1c9" }, { Ground.Paving, "#dcb88f" },
             { Ground.CarPark, "#6d6f75" }, { Ground.Square, "#e8d8ba" },
-            { Ground.Water, "#4f8fb8" }, { Ground.Park, "#5f9e4a" },
+            { Ground.Water, "#4f8fb8" }, { Ground.Park, "#5f9e4a" }, { Ground.Cobbles, "#b3a089" },
         };
 
         static readonly Dictionary<Use, string> UseFill = new Dictionary<Use, string>
         {
             { Use.Office, "#4a7bd1" }, { Use.Shop, "#3d9e5f" }, { Use.Food, "#e0574a" },
-            { Use.Leisure, "#17a2a2" }, { Use.Parking, "#8e8e94" },
+            { Use.Leisure, "#17a2a2" }, { Use.Parking, "#8e8e94" }, { Use.Homes, "#b9825a" },
         };
 
         static string F(float v) => v.ToString("0.#", CultureInfo.InvariantCulture);
@@ -45,14 +45,9 @@ namespace OfficeSupply
             sb.Append($"<rect x=\"{F(Margin)}\" y=\"{F(Margin)}\" width=\"{F((MaxX - MinX) * S)}\" height=\"{F((MaxZ - MinZ) * S)}\" fill=\"#86b360\"/>\n");
 
             // Ground: roads first, then everything that sits on top of them
-            foreach (var kind in new[] { Ground.Road, Ground.CarPark, Ground.Pavement, Ground.Paving, Ground.Square, Ground.Water, Ground.Park })
+            foreach (var kind in new[] { Ground.Road, Ground.CarPark, Ground.Pavement, Ground.Paving, Ground.Square, Ground.Water, Ground.Park, Ground.Cobbles })
                 foreach (var a in TownPlan.Areas)
                     if (a.Kind == kind) Rect(sb, a.X0, a.X1, a.Z0, a.Z1, GroundFill[kind], null);
-
-            // Roundabout
-            float cx = Px(TownPlan.RoundX), cy = Py(TownPlan.RoundZ);
-            sb.Append($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(TownPlan.RoundR * S)}\" fill=\"{GroundFill[Ground.Road]}\"/>\n");
-            sb.Append($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(TownPlan.IslandR * S)}\" fill=\"#86b360\" stroke=\"#ddd\" stroke-width=\"1.5\"/>\n");
 
             // Road centre lines and zebra crossings
             foreach (var a in TownPlan.Areas)
@@ -63,6 +58,19 @@ namespace OfficeSupply
                 else
                     sb.Append($"<line x1=\"{F(Px((a.X0 + a.X1) / 2f))}\" y1=\"{F(Py(a.Z0))}\" x2=\"{F(Px((a.X0 + a.X1) / 2f))}\" y2=\"{F(Py(a.Z1))}\" stroke=\"#ddd\" stroke-width=\"1\" stroke-dasharray=\"8 10\"/>\n");
             }
+            // Roundabouts, over the ends of their arms
+            foreach (var ring in TownPlan.Rings)
+            {
+                float cx = Px(ring.x), cy = Py(ring.z);
+                sb.Append($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(ring.r * S)}\" fill=\"{GroundFill[Ground.Road]}\"/>\n");
+                sb.Append($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F((ring.r + ring.island) / 2f * S)}\" fill=\"none\" stroke=\"#ddd\" stroke-width=\"1\" stroke-dasharray=\"8 10\"/>\n");
+                sb.Append($"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(ring.island * S)}\" fill=\"#5f9e4a\" stroke=\"#ddd\" stroke-width=\"1.5\"/>\n");
+            }
+
+            // Old town wall and its gate
+            foreach (var (x0, x1, z0, z1) in TownPlan.OldWalls())
+                Rect(sb, x0, x1, z0, z1, "#6b5a45", null);
+
             foreach (var c in TownPlan.Crossings)
             {
                 float half = c.crossAlongX ? (c.x == TownPlan.MainX ? TownPlan.MainW : TownPlan.ArmW) / 2f : TownPlan.ArmW / 2f;
@@ -97,6 +105,13 @@ namespace OfficeSupply
             RoadName(sb, "SOUTH ROAD", -20f, TownPlan.SouthRoadZ, false);
             RoadName(sb, "WEST STREET", TownPlan.WestStreetX, 30f, true);
             RoadName(sb, "HILL ROAD", -85f, TownPlan.HillRoadZ, false);
+            RoadName(sb, "WEST WAY", TownPlan.WestWayX, 140f, true);
+            RoadName(sb, "HIGH ROAD", -105f, TownPlan.HighRoadZ, false);
+            RoadName(sb, "HIGH ROAD", 0f, TownPlan.HighRoadZ, false);
+            RoadName(sb, "EAST ROAD", TownPlan.EastRoadX, 110f, true);
+            RoadName(sb, "GROVE LANE", TownPlan.GroveLaneX, 85f, true);
+            RoadName(sb, "MAIN ROAD", TownPlan.MainX, 80f, true);
+            RoadName(sb, "OLD TOWN", (TownPlan.OldX0 + TownPlan.OldX1) / 2f, -140f, false, "#5a4630", 10f);
             RoadName(sb, "TOWN SQUARE", (TownPlan.SquareX0 + TownPlan.SquareX1) / 2f, -105f, false, "#7a5a2a", 13f);
 
             // Fence round the town, and roadblocks where roads leave it
@@ -150,6 +165,8 @@ namespace OfficeSupply
             Key(GroundFill[Ground.Square], "Square");
             Key(GroundFill[Ground.Water], "Water");
             Key(GroundFill[Ground.Park], "Gardens");
+            Key(UseFill[Use.Homes], "Flats");
+            Key(GroundFill[Ground.Cobbles], "Cobbles");
             Key("#d32f2f", "Roadblock");
             Key("#2f4f2f", "Fence");
 

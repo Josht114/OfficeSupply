@@ -50,6 +50,46 @@ namespace OfficeSupply.Tools
                         problems++;
                     }
                 }
+            // Nothing but road may reach onto the big roundabout's disc (the town one's disc sits below the
+            // pavements, which have always nicked its rim)
+            foreach (var ring in TownPlan.Rings)
+            {
+                if (ring.r < 20f) continue;
+                bool OnDisc(float x0, float x1, float z0, float z1)
+                {
+                    float dx = System.Math.Max(x0, System.Math.Min(ring.x, x1)) - ring.x;
+                    float dz = System.Math.Max(z0, System.Math.Min(ring.z, z1)) - ring.z;
+                    return dx * dx + dz * dz < ring.r * ring.r - 0.01f;
+                }
+                foreach (var a in areas)
+                    if (a.Kind != Ground.Road && OnDisc(a.X0, a.X1, a.Z0, a.Z1))
+                    {
+                        System.Console.WriteLine($"On roundabout: {a.Name} [{a.X0},{a.X1}]x[{a.Z0},{a.Z1}]");
+                        problems++;
+                    }
+                foreach (var b in TownPlan.Buildings)
+                    if (OnDisc(b.X0, b.X1, b.Z0, b.Z1))
+                    {
+                        System.Console.WriteLine($"Building on roundabout: {b.Label}");
+                        problems++;
+                    }
+            }
+            // Nothing may stand across the old town wall
+            foreach (var w in TownPlan.OldWalls())
+            {
+                foreach (var a in areas)
+                    if (a.Kind != Ground.Cobbles && Overlap(w.x0, w.x1, w.z0, w.z1, a.X0, a.X1, a.Z0, a.Z1))
+                    {
+                        System.Console.WriteLine($"Under the old town wall: {a.Name}");
+                        problems++;
+                    }
+                foreach (var b in TownPlan.Buildings)
+                    if (Overlap(w.x0, w.x1, w.z0, w.z1, b.X0, b.X1, b.Z0, b.Z1))
+                    {
+                        System.Console.WriteLine($"Building through the old town wall: {b.Label}");
+                        problems++;
+                    }
+            }
             System.Console.WriteLine(problems == 0 ? "Layout check: no overlaps" : $"Layout check: {problems} overlap(s)");
             return problems == 0 ? 0 : 1;
         }

@@ -2,8 +2,8 @@ using System.Collections.Generic;
 
 namespace OfficeSupply
 {
-    public enum Ground { Road, Pavement, Paving, CarPark, Square, Water, Park }
-    public enum Use { Office, Shop, Food, Leisure, Parking }
+    public enum Ground { Road, Pavement, Paving, CarPark, Square, Water, Park, Cobbles }
+    public enum Use { Office, Shop, Food, Leisure, Parking, Homes }
 
     public enum ShopType
     {
@@ -40,6 +40,14 @@ namespace OfficeSupply
         public float Z1 => Z + SizeZ / 2f;
     }
 
+    /// <summary>A timber-framed house in the old town: its plot, what it sells, its sign and its render colour.</summary>
+    public sealed class OldHouse
+    {
+        public Placement At;
+        public ShopType Type;
+        public string Sign, Render;
+    }
+
     /// <summary>One unit in a row of small shops.</summary>
     public sealed class Shop
     {
@@ -70,7 +78,33 @@ namespace OfficeSupply
         public const float RoadMin = -175f, RoadMax = 110f, WestEdge = -160f;
 
         /// <summary>The fence around the playable town; roads that cross it are closed with roadblocks.</summary>
-        public const float FenceX0 = -110f, FenceX1 = 48f, FenceZ0 = -148f, FenceZ1 = 70f;
+        public const float FenceX0 = -142f, FenceX1 = 48f, FenceZ0 = -148f, FenceZ1 = 197f;
+
+        // The six-way roundabout north of North Road, and the roads round its district
+        public const float BigX = MainX, BigZ = 126f, BigR = 34f, BigIslandR = 25f;
+        public const float WestWayX = -132f, WestWayLinkZ = 72f, HighRoadZ = 189f, EastRoadX = SpurX;
+        public const float RingWestArmZ = 112f, RingEastArmZ = 138f, RingSouthEastArmZ = 104f, GroveLaneX = RoundX;
+        public const float RingNwArmX = -78f, RingNeArmX = -42f, NorthRoadsEnd = 225f;
+        public const float WwW = WestWayX - ArmW / 2f, WwE = WestWayX + ArmW / 2f;         // West Way (x)
+        public const float HiS = HighRoadZ - ArmW / 2f, HiN = HighRoadZ + ArmW / 2f;       // High Road (z)
+        public const float ErW = EastRoadX - ArmW / 2f, ErE = EastRoadX + ArmW / 2f;       // East Road (x)
+
+        // The walled old town, south of the rooftop car park
+        public const float OldX0 = -107f, OldX1 = -68f, OldZ0 = -145f, OldZ1 = -92.5f, OldGateZ = -103f;
+        public const float MarketPlaceX0 = -97f, MarketPlaceX1 = -77f, MarketPlaceZ0 = -129f, MarketPlaceZ1 = -112f;
+
+        /// <summary>Every roundabout: centre, outer radius of the carriageway, radius of the central island.</summary>
+        public static readonly (float x, float z, float r, float island)[] Rings =
+        {
+            (RoundX, RoundZ, RoundR, IslandR),
+            (BigX, BigZ, BigR, BigIslandR),
+        };
+
+        /// <summary>
+        /// How far from the big roundabout's centre, along an arm, its disc still covers the whole width of an arm
+        /// whose far edge is <paramref name="offset"/> off the centre line: arms run in to there so no grass shows.
+        /// </summary>
+        static float RingReach(float offset) => (float)System.Math.Sqrt(BigR * BigR - offset * offset) - 0.5f;
 
         public const float NsW = RoundX - ArmW / 2f, NsE = RoundX + ArmW / 2f;   // north/south arms (x)
         public const float EwS = RoundZ - ArmW / 2f, EwN = RoundZ + ArmW / 2f;   // west/east arms (z)
@@ -113,10 +147,13 @@ namespace OfficeSupply
         public static readonly List<Placement> Buildings = new List<Placement>();
         public static readonly List<Shop> Shops = new List<Shop>();
 
+        /// <summary>The old town's timber-framed houses, with their signs and colours.</summary>
+        public static readonly List<OldHouse> OldTown = new List<OldHouse>();
+
         /// <summary>Where roads cross the fence: the stretch of fence line (x0..x1, z0..z1) to close off.</summary>
         public static readonly List<Area> Roadblocks = new List<Area>();
 
-        public static Placement Supermarket, Burger, Coffee, Gym, Tower, Office, MultiStorey, RoofPark, Mall;
+        public static Placement Supermarket, Burger, Coffee, Gym, Tower, Office, MultiStorey, RoofPark, Mall, Guildhall;
 
         static TownPlan()
         {
@@ -125,6 +162,8 @@ namespace OfficeSupply
             EastSide();
             WestSide();
             SouthSide();
+            RingDistrict();
+            OldTownPlan();
             FindRoadblocks();
         }
 
@@ -159,6 +198,82 @@ namespace OfficeSupply
             float bw = (GardenX1 - GardenX0 - 2f * edge - 3f * gap) / 4f, bd = (GardenZ1 - GardenZ0 - 2f * edge - gap) / 2f;
             float x0 = GardenX0 + edge + col * (bw + gap), z0 = GardenZ0 + edge + row * (bd + gap);
             return (x0, x0 + bw, z0, z0 + bd);
+        }
+
+        // ---------------------------------------------------------------- six-way roundabout district
+        static void RingDistrict()
+        {
+            // Blocks of flats in the spaces between the roundabout's arms
+            (string name, float x0, float x1, float z0, float z1, float yaw, float h)[] flats =
+            {
+                ("Elm Court", -91.5f, -69.5f, 71f, 89f, 180f, 15f),
+                ("Oak House", -50f, -27f, 71f, 91f, 180f, 12f),
+                ("Ash Court", -123f, -97f, 81f, 103f, 0f, 18f),
+                ("Birch House", -123f, -99f, 121f, 147f, -90f, 15f),
+                ("Cedar Court", -123f, -99f, 153f, 180f, -90f, 21f),
+                ("Hazel House", -70f, -50f, 168f, 190f, 180f, 12f),
+                ("Maple Court", -34f, -4f, 150f, 180f, 0f, 18f),
+                ("Willow House", 4f, 32f, 150f, 180f, 90f, 15f),
+                ("Rowan Court", -20f, 32f, 113f, 130f, 0f, 21f),
+                ("Poplar House", -10f, 32f, 70f, 105f, 180f, 18f),
+            };
+            foreach (var f in flats)
+            {
+                bool sideways = System.Math.Abs(f.yaw) == 90f;
+                float sx = f.x1 - f.x0, sz = f.z1 - f.z0;
+                Place(f.name, Use.Homes, (f.x0 + f.x1) / 2f, (f.z0 + f.z1) / 2f, f.yaw, sideways ? sz : sx, sideways ? sx : sz, f.h);
+            }
+        }
+
+        // ---------------------------------------------------------------- the old town
+        static void OldTownPlan()
+        {
+            // Cobbled High Street from the gate, a lane down to the Market Place
+            Add("High Street", Ground.Cobbles, OldX0 + 2.5f, MainW0 - Walk, OldGateZ - 3f, OldGateZ + 3f, true);
+            Add("Church Lane", Ground.Cobbles, -90f, -84f, MarketPlaceZ1, OldGateZ - 3f);
+            Add("Market Place", Ground.Cobbles, MarketPlaceX0, MarketPlaceX1, MarketPlaceZ0, MarketPlaceZ1);
+
+            // North side of High Street (fronts face south)
+            (string sign, ShopType type, string render)[] north =
+            {
+                ("TEA ROOM", ShopType.Restaurant, "#F4E9D8"), ("ANTIQUES", ShopType.Retail, "#E8C9C9"),
+                ("FUDGE SHOP", ShopType.Bakery, "#F2E2A6"), ("OLD BOOKS", ShopType.Retail, "#CFE0E8"),
+                ("GALLERY", ShopType.Retail, "#FFFFFF"),
+            };
+            float fz = OldGateZ + 3f;
+            for (int i = 0; i < north.Length; i++)
+                House(north[i].sign, north[i].type, north[i].render, OldX0 + 6f + i * 7f, fz + 3.25f, 180f, 7f, 6.5f);
+            // South side of High Street (fronts face north), either side of Church Lane
+            float sz = OldGateZ - 3f;
+            House("CHEESE SHOP", ShopType.Bakery, "#F2E2A6", -100.875f, sz - 3f, 0f, 7.25f, 6f);
+            House("TOY SHOP", ShopType.Retail, "#D7E8D0", -93.625f, sz - 3f, 0f, 7.25f, 6f);
+            House("CANDLE MAKER", ShopType.Retail, "#E8C9C9", -80.375f, sz - 3f, 0f, 7.25f, 6f);
+            House("THE OLD INN", ShopType.Pub, "#F4E9D8", -73.125f, sz - 3f, 0f, 7.25f, 6f);
+            // Market Place: west side faces east, east side faces west
+            float mz = (MarketPlaceZ0 + MarketPlaceZ1) / 2f, half = (MarketPlaceZ1 - MarketPlaceZ0) / 4f;
+            House("BUTCHER", ShopType.Retail, "#FFFFFF", MarketPlaceX0 - 3.75f, mz + half, 90f, 8.5f, 7.5f);
+            House("FLORIST", ShopType.Retail, "#D7E8D0", MarketPlaceX0 - 3.75f, mz - half, 90f, 8.5f, 7.5f);
+            House("BAKEHOUSE", ShopType.Bakery, "#F2E2A6", MarketPlaceX1 + 3.75f, mz + half, -90f, 8.5f, 7.5f);
+            House("APOTHECARY", ShopType.Pharmacy, "#CFE0E8", MarketPlaceX1 + 3.75f, mz - half, -90f, 8.5f, 7.5f);
+            // The guildhall closes the south side of the Market Place
+            Guildhall = Place("Guildhall", Use.Leisure, (MarketPlaceX0 + MarketPlaceX1) / 2f, MarketPlaceZ0 - 4.5f, 0f, 16f, 9f, 9f);
+        }
+
+        /// <summary>The old town's stone wall as thin rectangles (x0, x1, z0, z1), leaving the gate on High Street open.</summary>
+        public static IEnumerable<(float x0, float x1, float z0, float z1)> OldWalls()
+        {
+            const float t = 0.8f;
+            yield return (OldX0, OldX1, OldZ1 - t, OldZ1);                         // north
+            yield return (OldX0, OldX1, OldZ0, OldZ0 + t);                         // south
+            yield return (OldX0, OldX0 + t, OldZ0, OldZ1);                         // west
+            yield return (OldX1 - t, OldX1, OldZ0, OldGateZ - 3f);                 // east, south of the gate
+            yield return (OldX1 - t, OldX1, OldGateZ + 3f, OldZ1);                 // east, north of the gate
+        }
+
+        static void House(string sign, ShopType type, string render, float x, float z, float yaw, float w, float d)
+        {
+            var use = type == ShopType.Restaurant || type == ShopType.Bakery || type == ShopType.Pub ? Use.Food : Use.Shop;
+            OldTown.Add(new OldHouse { At = Place(sign, use, x, z, yaw, w, d, 7f), Type = type, Sign = sign, Render = render });
         }
 
         // ---------------------------------------------------------------- helpers
@@ -207,20 +322,35 @@ namespace OfficeSupply
         // ---------------------------------------------------------------- roads
         static void Roads()
         {
-            RoadZ("Main Road", MainX, MainW, RoadMin, RoadMax);
+            RoadZ("Main Road", MainX, MainW, RoadMin, BigZ - RingReach(MainW / 2f));
             RoadX("Roundabout West Arm", RoundZ, ArmW, MainE, RoundX - 7f);
             RoadZ("Roundabout North Arm", RoundX, ArmW, RoundZ + 7f, NorthArmEndZ);
             RoadZ("Roundabout South Arm", RoundX, ArmW, SouthArmEndZ, RoundZ - 7f);
             RoadX("Roundabout East Arm", RoundZ, ArmW, RoundX + 7f, SpurE);
             RoadZ("Car Park Spur", SpurX, ArmW, EwN, OlS);
             RoadX("Hill Road", HillRoadZ, ArmW, WestEdge, MainW0);
-            RoadZ("West Street", WestStreetX, ArmW, HrN, RoadMax);
+            RoadZ("West Street", WestStreetX, ArmW, HrN, WestWayLinkZ + ArmW / 2f);
             RoadX("North Road", NorthRoadZ, ArmW, WsE, MainW0);
             RoadX("North Road", NorthRoadZ, ArmW, MainE, RoadMax);
             RoadX("Office Lane", OfficeLaneZ, ArmW, SpurW, RoadMax);
             RoadX("Market Lane", MarketLaneZ, ArmW, NsE, MsE);
             RoadZ("Market Street", MarketStX, ArmW, SrN, MlS);
             RoadX("South Road", SouthRoadZ, ArmW, MainE, MsE);
+
+            // Round the six-way roundabout: West Way loops from West Street up the west side to High Road; East Road
+            // runs north from North Road; Grove Lane comes up from North Road and turns into the ring
+            RoadX("West Way", WestWayLinkZ, ArmW, WwE, WsW);
+            RoadZ("West Way", WestWayX, ArmW, WestWayLinkZ - ArmW / 2f, HiN);
+            RoadX("High Road", HighRoadZ, ArmW, WwE, RingNwArmX - ArmW / 2f);
+            RoadX("High Road", HighRoadZ, ArmW, RingNeArmX + ArmW / 2f, ErW);
+            RoadZ("East Road", EastRoadX, ArmW, NrN, HiN);
+            RoadZ("Grove Lane", GroveLaneX, ArmW, NrN, RingSouthEastArmZ - ArmW / 2f);
+            float far = ArmW / 2f;
+            RoadX("Ring South-East Arm", RingSouthEastArmZ, ArmW, BigX + RingReach(BigZ - RingSouthEastArmZ + far), GroveLaneX + far);
+            RoadX("Ring West Arm", RingWestArmZ, ArmW, WwE, BigX - RingReach(BigZ - RingWestArmZ + far));
+            RoadX("Ring East Arm", RingEastArmZ, ArmW, BigX + RingReach(RingEastArmZ - BigZ + far), ErW);
+            RoadZ("Ring North-West Arm", RingNwArmX, ArmW, BigZ + RingReach(BigX - RingNwArmX + far), NorthRoadsEnd);
+            RoadZ("Ring North-East Arm", RingNeArmX, ArmW, BigZ + RingReach(RingNeArmX - BigX + far), NorthRoadsEnd);
         }
 
         static void Pavements()
@@ -229,11 +359,11 @@ namespace OfficeSupply
             // North Road and South Road)
             WalkZ(MainW0 - Walk, MainW0, RoadMin, HrS);
             WalkZ(MainW0 - Walk, MainW0, HrN, NrS - Walk);
-            WalkZ(MainW0 - Walk, MainW0, NrN + Walk, RoadMax);
+            WalkZ(MainW0 - Walk, MainW0, NrN + Walk, 90f);
             WalkZ(MainE, MainE + Walk, RoadMin, SrS - Walk);
             WalkZ(MainE, MainE + Walk, SrN, EwS);
             WalkZ(MainE, MainE + Walk, EwN, NrS - Walk);
-            WalkZ(MainE, MainE + Walk, NrN + Walk, RoadMax);
+            WalkZ(MainE, MainE + Walk, NrN + Walk, 90f);
 
             // Roundabout arms
             WalkX(EwN, EwN + Walk, MainE + Walk, RoundX - Clip);
@@ -252,16 +382,17 @@ namespace OfficeSupply
             WalkX(HrN, HrN + Walk, WestEdge, WsW);
             WalkX(HrN, HrN + Walk, WsE, MainW0 - Walk);
             WalkX(HrS - Walk, HrS, WestEdge, MainW0 - Walk, (RoofParkRampX0, RoofParkX0));
-            WalkZ(WsW - Walk, WsW, HrN + Walk, RoadMax);
+            WalkZ(WsW - Walk, WsW, HrN + Walk, WestWayLinkZ - ArmW / 2f - Walk);
             WalkZ(WsE, WsE + Walk, HrN + Walk, NrS - Walk, (-20f, -16f), (28f, 32f));
-            WalkZ(WsE, WsE + Walk, NrN + Walk, RoadMax);
+            WalkZ(WsE, WsE + Walk, NrN + Walk, WestWayLinkZ + ArmW / 2f);
 
             // North Road and Office Lane
-            foreach (var (x0, x1) in new[] { (WsE, MainW0), (MainE, EastEdge) })
-            {
-                Walkway(x0, x1, NrS - Walk, NrS);
-                Walkway(x0, x1, NrN, NrN + Walk);
-            }
+            Walkway(WsE, MainW0, NrS - Walk, NrS);
+            Walkway(WsE, MainW0, NrN, NrN + Walk);
+            Walkway(MainE, EastEdge, NrS - Walk, NrS);
+            Walkway(MainE, GroveLaneX - ArmW / 2f, NrN, NrN + Walk);                // broken by Grove Lane and East Road
+            Walkway(GroveLaneX + ArmW / 2f, ErW, NrN, NrN + Walk);
+            Walkway(ErE, EastEdge, NrN, NrN + Walk);
             Walkway(SpurE, EastEdge, OlS - Walk, OlS);
             Walkway(SpurW, EastEdge, OlN, OlN + Walk);
 
@@ -271,6 +402,53 @@ namespace OfficeSupply
             WalkZ(MsE, MsE + Walk, SrN, MlS);
             Walkway(MainE + Walk, MsW, SrN, SrN + 2.5f);               // also runs along the backs of the shops
             Walkway(MainE, MsE + Walk, SrS - Walk, SrS);
+
+            RingPavements();
+        }
+
+        /// <summary>Pavements along the roads round the six-way roundabout (they stop short of its disc).</summary>
+        static void RingPavements()
+        {
+            float lz0 = WestWayLinkZ - ArmW / 2f, lz1 = WestWayLinkZ + ArmW / 2f;
+            float wz0 = RingWestArmZ - ArmW / 2f, wz1 = RingWestArmZ + ArmW / 2f;
+            float ez0 = RingEastArmZ - ArmW / 2f, ez1 = RingEastArmZ + ArmW / 2f;
+            float sz0 = RingSouthEastArmZ - ArmW / 2f, sz1 = RingSouthEastArmZ + ArmW / 2f;
+            float nwW = RingNwArmX - ArmW / 2f, nwE = RingNwArmX + ArmW / 2f, neW = RingNeArmX - ArmW / 2f, neE = RingNeArmX + ArmW / 2f;
+            float gW = GroveLaneX - ArmW / 2f, gE = GroveLaneX + ArmW / 2f;
+            const float top = 200f;
+
+            // West Way: the link from West Street, then up the west side to High Road
+            Walkway(WwW - Walk, WsW, lz0 - Walk, lz0);
+            Walkway(WwE, WsE + Walk, lz1, lz1 + Walk);
+            Walkway(WwW - Walk, WwW, lz0, HiN);
+            Walkway(WwE, WwE + Walk, lz1 + Walk, wz0 - Walk);
+            Walkway(WwE, WwE + Walk, wz1 + Walk, HiS - Walk);
+            // Ring west arm
+            Walkway(WwE, -91f, wz0 - Walk, wz0);
+            Walkway(WwE, -93f, wz1, wz1 + Walk);
+            // High Road, west part, and the north-west arm
+            Walkway(WwE, nwW - Walk, HiS - Walk, HiS);
+            Walkway(WwW - Walk, nwW - Walk, HiN, HiN + Walk);
+            Walkway(nwW - Walk, nwW, 153f, HiS);
+            Walkway(nwW - Walk, nwW, HiN, top);
+            Walkway(nwE, nwE + Walk, 158f, top);
+            // North-east arm, High Road east part, East Road
+            Walkway(neW - Walk, neW, 158f, top);
+            Walkway(neE, neE + Walk, 153f, HiS);
+            Walkway(neE, neE + Walk, HiN, top);
+            Walkway(neE + Walk, ErW, HiS - Walk, HiS);
+            Walkway(neE + Walk, ErE + Walk, HiN, HiN + Walk);
+            Walkway(ErW - Walk, ErW, NrN + Walk, ez0 - Walk);
+            Walkway(ErW - Walk, ErW, ez1 + Walk, HiS - Walk);
+            Walkway(ErE, ErE + Walk, NrN + Walk, HiN);
+            // Ring east arm
+            Walkway(-25.5f, ErW - Walk, ez0 - Walk, ez0);
+            Walkway(-29.5f, ErW - Walk, ez1, ez1 + Walk);
+            // Grove Lane and the ring's south-east arm
+            Walkway(gW - Walk, gW, NrN + Walk, sz0 - Walk);
+            Walkway(gE, gE + Walk, NrN + Walk, sz1);
+            Walkway(-37.5f, gW, sz0 - Walk, sz0);
+            Walkway(-30f, gE + Walk, sz1, sz1 + Walk);
         }
 
         // ---------------------------------------------------------------- east of the main road (the original town)
