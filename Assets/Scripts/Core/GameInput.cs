@@ -20,6 +20,8 @@ namespace OfficeSupply
         public static bool ReleaseCursorPressed => Input.GetKeyDown(KeyCode.Escape);
         public static bool ClickPressed => Input.GetMouseButtonDown(0);
         public static bool ToggleHelpPressed => Input.GetKeyDown(KeyCode.H);
+        public static bool InteractPressed => Input.GetKeyDown(KeyCode.E);
+        public static bool Brake => Input.GetKey(KeyCode.Space);
 #elif ENABLE_INPUT_SYSTEM
         static Keyboard K => Keyboard.current;
         static Mouse M => Mouse.current;
@@ -41,6 +43,8 @@ namespace OfficeSupply
         public static bool ReleaseCursorPressed => K != null && K.escapeKey.wasPressedThisFrame;
         public static bool ClickPressed => M != null && M.leftButton.wasPressedThisFrame;
         public static bool ToggleHelpPressed => K != null && K.hKey.wasPressedThisFrame;
+        public static bool InteractPressed => K != null && K.eKey.wasPressedThisFrame;
+        public static bool Brake => K != null && K.spaceKey.isPressed;
 #else
         public static Vector2 Move => Vector2.zero;
         public static Vector2 Look => Vector2.zero;
@@ -50,6 +54,8 @@ namespace OfficeSupply
         public static bool ReleaseCursorPressed => false;
         public static bool ClickPressed => false;
         public static bool ToggleHelpPressed => false;
+        public static bool InteractPressed => false;
+        public static bool Brake => false;
 #endif
     }
 }

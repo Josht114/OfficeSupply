@@ -32,9 +32,10 @@ namespace OfficeSupply
                 "Shift  run\n" +
                 "Space  jump\n" +
                 "Mouse  look   ·   Scroll  zoom\n" +
+                "E  get in / out of the car\n" +
                 "Esc  free cursor   ·   Click  recapture\n" +
                 "H  hide this panel";
-            GUI.Box(new Rect(12, 12, 290, 150), text, style);
+            GUI.Box(new Rect(12, 12, 290, 170), text, style);
         }
     }
 }

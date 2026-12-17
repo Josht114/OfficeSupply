@@ -65,6 +65,9 @@ namespace OfficeSupply
             player.GetComponent<PlayerController>().cameraTransform = cam.transform;
 
             if (cam.GetComponent<Hud>() == null) cam.gameObject.AddComponent<Hud>();
+
+            // A car to drive, parked at the kerb in front of the office (eastbound lane of the roundabout's east arm)
+            DrivableCar.Spawn(new Vector3(-8f, OutsideBuilder.RoadY, TownPlan.EwN - 1.8f), 90f, new Color(0.75f, 0.08f, 0.1f), player, follow);
             return player;
         }
     }
