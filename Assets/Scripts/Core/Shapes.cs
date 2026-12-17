@@ -17,6 +17,15 @@ namespace OfficeSupply
             go.transform.localScale = localScale;
             go.GetComponent<Renderer>().sharedMaterial = mat;
             if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
+            else if (type == PrimitiveType.Cylinder)
+            {
+                // The primitive's CapsuleCollider can't be shorter than it is wide, so a flat disc (a roundabout, a
+                // table top) would collide as a sphere as wide as the disc. Collide with the cylinder's own shape.
+                Object.DestroyImmediate(go.GetComponent<Collider>());
+                var mc = go.AddComponent<MeshCollider>();
+                mc.sharedMesh = go.GetComponent<MeshFilter>().sharedMesh;
+                mc.convex = true;   // a cylinder is convex, and convex colliders also work under rigidbodies
+            }
             return go;
         }
 
