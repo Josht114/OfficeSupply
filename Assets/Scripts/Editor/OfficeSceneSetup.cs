@@ -29,18 +29,28 @@ namespace OfficeSupply.EditorTools
         static OfficeSceneSetup()
         {
             if (Application.isBatchMode) return;
-            EditorApplication.delayCall += () =>
-            {
-                if (SceneIsCurrent || SessionState.GetBool("OfficeSupply.AutoBuilt.v" + SceneVersion, false)) return;
-                SessionState.SetBool("OfficeSupply.AutoBuilt.v" + SceneVersion, true);
-                Debug.Log("[Office Supply] Generated content changed: rebuilding the office scene...");
-                BuildScene();
-            };
+            EditorApplication.delayCall += RebuildIfOld;
+            EditorApplication.playModeStateChanged += change => { if (change == PlayModeStateChange.EnteredEditMode) RebuildIfOld(); };
+        }
+
+        /// <summary>Once for each version while the editor is open. The scene can't be replaced while playing, so that waits for Stop.</summary>
+        static void RebuildIfOld()
+        {
+            string done = "OfficeSupply.Rebuilt.v" + SceneVersion;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || SceneIsCurrent || SessionState.GetBool(done, false)) return;
+            SessionState.SetBool(done, true);
+            Debug.Log("[Office Supply] Generated content changed: rebuilding the office scene...");
+            BuildScene();
         }
 
         [MenuItem("Office Supply/Rebuild Office Scene")]
         public static void BuildScene()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("[Office Supply] Stop the game first, then rebuild the scene.");
+                return;
+            }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             Directory.CreateDirectory(MaterialFolder);
