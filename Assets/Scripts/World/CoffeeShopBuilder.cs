@@ -138,7 +138,8 @@ namespace OfficeSupply
             var aBoard = Group(t, "ABoard", new Vector3(1.5f, 0f, TerraceZ0 + 0.6f));
             Box(aBoard, "Front", new Vector3(0f, 0.5f, 0.12f), new Vector3(0.6f, 1f, 0.03f), board, false, Quaternion.Euler(-12f, 0f, 0f));
             Box(aBoard, "Back", new Vector3(0f, 0.5f, -0.12f), new Vector3(0.6f, 1f, 0.03f), board, true, Quaternion.Euler(12f, 0f, 0f));
-            Label(aBoard, "Text", "FRESH\nCOFFEE\nINSIDE", new Vector3(0f, 0.55f, 0.15f), 180f, 0.015f, signCream);
+            Label(aBoard, "Text", "FRESH\nCOFFEE\nINSIDE", new Vector3(0f, 0.55f, 0.135f), 180f, 0.015f, signCream)
+                .transform.localRotation = Quaternion.Euler(-12f, 0f, 0f) * Quaternion.Euler(0f, 180f, 0f);     // leaning with the board
         }
 
         static void Pane(Transform t, float x0, float x1, float top, Material glass)

@@ -7,13 +7,14 @@ namespace OfficeSupply
     /// <summary>
     /// The Pyramid: a giant glass pyramid on a sandstone ground storey, with an indoor snow slope running down its
     /// east half from a viewing platform under the apex, and a skatepark (half pipe, funbox, grind box, rail, ledge) in
-    /// its west half. Local X runs along the long side; the entrances are on the front (local -Z faces the street).
+    /// its west half. Stairs by the slope's entrance lead up to the platform, where snowboards are laid out to ride down. Local X runs along the long side; the entrances are on the front (local -Z faces the street).
     /// </summary>
     public static class PyramidBuilder
     {
         const float Base = 5f;          // height of the sandstone storey the glass pyramid sits on
         const float PlatformTop = 14f;  // top of the snow slope
-        const float SlopeX0 = 2f, SlopeX1 = 31f, SlopeHalfW = 9f;
+        const float SlopeX0 = 2f, SlopeX1 = 27f, SlopeHalfW = 9f;
+        const float StairX1 = 25f, StairW = 1.8f;       // the stairs climb west along the slope's south side
 
         static Material sandstone, glass, frame, gold, concrete, snow, netting, steel, rubber;
 
@@ -141,19 +142,45 @@ namespace OfficeSupply
                 Box(t, "Handrail", centre + new Vector3(0f, size.y / 2f, 0f), new Vector3(Mathf.Max(size.x, 0.06f), 0.06f, Mathf.Max(size.z, 0.06f)), steel, false);
             }
             Balustrade(new Vector3(-5f, PlatformTop + 0.55f, 0f), new Vector3(0.05f, 1.1f, SlopeHalfW * 2f));
-            foreach (int e in new[] { -1, 1 })
-                Balustrade(new Vector3((SlopeX0 - 5f) / 2f, PlatformTop + 0.55f, e * SlopeHalfW), new Vector3(SlopeX0 + 5f, 1.1f, 0.05f));
+            const float landingX0 = -0.2f;
+            Balustrade(new Vector3((SlopeX0 - 5f) / 2f, PlatformTop + 0.55f, SlopeHalfW), new Vector3(SlopeX0 + 5f, 1.1f, 0.05f));
+            Balustrade(new Vector3((landingX0 - 5f) / 2f, PlatformTop + 0.55f, -SlopeHalfW), new Vector3(landingX0 + 5f, 1.1f, 0.05f));
+
+            // Stairs up from the entrance: a solid ramp to walk on with the treads drawn over it, and a landing that
+            // opens onto the platform
+            float stairRun = StairX1 - SlopeX0, stairZ = -SlopeHalfW - StairW / 2f, stairOut = -SlopeHalfW - StairW;
+            var ramp = Extrude("StairRamp", new[] { new Vector2(SlopeX0, 0f), new Vector2(StairX1, 0f), new Vector2(SlopeX0, PlatformTop) }, StairW);
+            Solid(t, "StairRamp", ramp, concrete, new Vector3(0f, 0f, stairZ), Quaternion.Euler(0f, 90f, 0f));
+            int steps = 70;
+            for (int i = 0; i < steps; i++)
+            {
+                float sx = StairX1 - (i + 0.5f) * stairRun / steps, top = (i + 0.5f) * PlatformTop / steps + 0.05f;
+                Box(t, "Tread", new Vector3(sx, top - 0.1f, stairZ), new Vector3(stairRun / steps, 0.2f, StairW), i % 10 == 9 ? steel : concrete, false);
+            }
+            Box(t, "Landing", new Vector3((landingX0 + SlopeX0) / 2f, PlatformTop / 2f, stairZ), new Vector3(SlopeX0 - landingX0, PlatformTop, StairW), concrete);
+            Balustrade(new Vector3((landingX0 + SlopeX0) / 2f, PlatformTop + 0.55f, stairOut), new Vector3(SlopeX0 - landingX0, 1.1f, 0.05f));
+            Balustrade(new Vector3(landingX0, PlatformTop + 0.55f, stairZ), new Vector3(0.05f, 1.1f, StairW));
+            float stairLength = Mathf.Sqrt(stairRun * stairRun + PlatformTop * PlatformTop);
+            var stairTilt = Quaternion.Euler(0f, 0f, -Mathf.Atan2(PlatformTop, stairRun) * Mathf.Rad2Deg);
+            var stairRail = new Vector3((SlopeX0 + StairX1) / 2f, PlatformTop / 2f + 0.6f, stairOut);
+            var railGlass = Box(t, "StairGlass", stairRail, new Vector3(stairLength, 0.95f, 0.05f), balGlass, true, stairTilt);
+            railGlass.layer = 2;
+            NoShadows(railGlass);
+            Box(t, "StairHandrail", stairRail + new Vector3(0f, 0.58f, 0f), new Vector3(stairLength, 0.06f, 0.07f), steel, false, stairTilt);
             var signBlue = Palette.Get("PY_SignBlue", new Color(0.08f, 0.22f, 0.45f), 0.4f);
             Box(t, "StartBoard", new Vector3(-4.8f, PlatformTop + 1.6f, 0f), new Vector3(0.1f, 0.7f, 4f), signBlue, false);
             Label(t, "StartText", "START", new Vector3(-4.73f, PlatformTop + 1.6f, 0f), -90f, 0.06f, Color.white);
 
-            // Orange safety netting down both sides of the slope
+            // Orange safety netting down both sides of the slope, stopping short of the bottom so it can be walked onto
+            const float netX1 = 23f;
+            float netLength = length * (netX1 - SlopeX0) / run;
+            var net = new Vector3((SlopeX0 + netX1) / 2f, (PlatformTop + SlopeY(netX1)) / 2f + 0.6f, 0f);
             var centre = new Vector3((SlopeX0 + SlopeX1) / 2f, (PlatformTop + 0.05f) / 2f + 0.6f, 0f);
             var tilt = Quaternion.Euler(0f, 0f, -angle);
             foreach (int e in new[] { -1, 1 })
             {
-                Box(t, "Netting", centre + new Vector3(0f, 0f, e * (SlopeHalfW - 0.1f)), new Vector3(length, 1.2f, 0.05f), netting, true, tilt);
-                for (float x = SlopeX0 + 1f; x < SlopeX1; x += 4f)
+                Box(t, "Netting", net + new Vector3(0f, 0f, e * (SlopeHalfW - 0.1f)), new Vector3(netLength, 1.2f, 0.05f), netting, true, tilt);
+                for (float x = SlopeX0 + 1f; x < netX1; x += 4f)
                     Box(t, "NetPost", new Vector3(x, SlopeY(x) + 0.65f, e * (SlopeHalfW - 0.1f)), new Vector3(0.08f, 1.3f, 0.08f), steel, false);
             }
 
@@ -177,17 +204,12 @@ namespace OfficeSupply
                 Box(t, "Flag", new Vector3(x, SlopeY(x) + 1.25f, z + 0.25f), new Vector3(0.02f, 0.4f, 0.5f), n % 2 == 0 ? red : blue, false);
             }
 
-            // Board rack at the bottom
-            Color[] boardColours = { new Color(0.9f, 0.2f, 0.5f), new Color(0.1f, 0.7f, 0.6f), new Color(0.95f, 0.75f, 0.1f), new Color(0.2f, 0.25f, 0.8f) };
-            Box(t, "RackRail", new Vector3(27f, 0.9f, -SlopeHalfW - 1.2f), new Vector3(5f, 0.08f, 0.08f), steel, false);
-            for (int i = 0; i < 8; i++)
-            {
-                var board = Palette.Get("PY_Board" + i % 4, boardColours[i % 4], 0.5f);
-                Box(t, "Snowboard", new Vector3(25f + i * 0.55f, 0.75f, -SlopeHalfW - 1.35f), new Vector3(0.3f, 1.5f, 0.04f), board, false,
-                    Quaternion.Euler(-12f, 0f, 0f));
-            }
+            // Padding on the wall at the end of the run, and snowboards on the platform pointing down the slope
+            Box(t, "CrashMat", new Vector3(31.35f, 1f, 0f), new Vector3(0.25f, 2f, SlopeHalfW * 2f), blue);
+            for (int i = 0; i < 6; i++)
+                RideableBuilder.Snowboard(t, new Vector3(-1.2f, PlatformTop, -6f + i * 2.4f), 90f, i);
             for (int i = 0; i < 3; i++)
-                Props.Bench(t, new Vector3(9f + i * 4f, 0f, -SlopeHalfW - 3f), 0f);
+                Props.Bench(t, new Vector3(9f + i * 4f, 0f, -SlopeHalfW - 5.5f), 0f);
         }
 
         // ------------------------------------------------------------------ skatepark
@@ -234,17 +256,13 @@ namespace OfficeSupply
             for (float z = -4.5f; z <= 4.5f; z += 3f)
                 Box(t, "RailPost", new Vector3(-29.5f, 0.3f, z), new Vector3(0.06f, 0.6f, 0.06f), steel, false);
 
-            // Benches and a scattering of skateboards
+            // Benches
             Props.Bench(t, new Vector3(-20f, 0f, -16f), 0f);
             Props.Bench(t, new Vector3(-20f, 0f, 16f), 180f);
-            var deckMat = Palette.Get("PY_Board1", new Color(0.1f, 0.7f, 0.6f), 0.5f);
-            for (int i = 0; i < 4; i++)
-            {
-                var b = Group(t, "Skateboard", new Vector3(-14f + (float)rng.NextDouble() * 10f, 0f, -14f + (float)rng.NextDouble() * 2f), (float)rng.NextDouble() * 360f);
-                Box(b, "Deck", new Vector3(0f, 0.09f, 0f), new Vector3(0.22f, 0.02f, 0.8f), deckMat, false);
-                foreach (float wz in new[] { -0.28f, 0.28f })
-                    Box(b, "Wheels", new Vector3(0f, 0.035f, wz), new Vector3(0.2f, 0.06f, 0.06f), rubber, false);
-            }
+            // Skateboards to ride, clear of the doors and the obstacles
+            (float x, float z, float yaw)[] boards = { (-13f, -15.3f, 30f), (-5.8f, -15.3f, 80f), (-6.3f, 3f, 0f), (-29f, -12f, 10f), (-12.4f, 1.5f, 0f) };
+            for (int i = 0; i < boards.Length; i++)
+                RideableBuilder.Skateboard(t, new Vector3(boards[i].x, 0f, boards[i].z), boards[i].yaw, i);
         }
 
         // ------------------------------------------------------------------ mesh helpers

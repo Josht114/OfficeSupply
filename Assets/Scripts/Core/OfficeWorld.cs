@@ -37,6 +37,7 @@ namespace OfficeSupply
             OutsideBuilder.Build(world, rng); // roads, plots and the shops, gym and coffee shop placed on them
             CarParkBuilder.Build(world, rng);
             WorldRoot = world.gameObject;
+            WorldRoot.AddComponent<Destruction>().Index();      // before batching, while shapes can still be told apart
 
             // The town is thousands of static primitives: batch them when building at runtime.
             // (The editor scene builder marks them static instead.)

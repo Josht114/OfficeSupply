@@ -18,7 +18,10 @@ namespace OfficeSupply.EditorTools
         const string VersionFile = "Assets/Generated/SceneVersion.txt";
 
         /// <summary>Bump when the generated content changes; the scene is rebuilt on next editor load.</summary>
-        const string SceneVersion = "13";
+        const string ContentVersion = "18";
+
+        /// <summary>Also rebuilt when the ready-made player model is added or taken away.</summary>
+        static string SceneVersion => ContentVersion + (File.Exists(CharacterImport.Folder + "Suit.fbx") ? " with Suit" : "");
 
         static bool SceneIsCurrent =>
             File.Exists(ScenePath) && File.Exists(VersionFile) && File.ReadAllText(VersionFile).Trim() == SceneVersion;

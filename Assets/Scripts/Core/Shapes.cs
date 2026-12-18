@@ -6,6 +6,9 @@ namespace OfficeSupply
     /// <summary>Small helpers for assembling objects out of Unity primitives.</summary>
     public static class Shapes
     {
+        /// <summary>Layers that block the camera and hold vehicles up: not the player or glass (2), nor small debris.</summary>
+        public const int SolidLayers = ~((1 << 2) | (1 << Destruction.DebrisLayer));
+
         public static GameObject Make(PrimitiveType type, Transform parent, string name, Vector3 localPos,
             Vector3 localScale, Material mat, bool collider = true, Quaternion? localRot = null)
         {
@@ -95,6 +98,7 @@ namespace OfficeSupply
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
             tm.color = color;
+            go.AddComponent<WorldText>();       // hidden by things in front of it, unlike the built-in font material
             return tm;
         }
     }

@@ -70,6 +70,9 @@ namespace OfficeSupply
                 Occupy(b.X0, b.X1, b.Z0, b.Z1);
             Occupy(P.RoofParkRampX0, P.RoofParkX1, P.RoofParkZ0, P.RoofParkZ1);
 
+            BillboardBuilder.Build(parent);
+            RideableBuilder.Scatter(t);
+
             // A few cars on the roads
             Props.Car(t, new Vector3(P.MainX - 2.2f, RoadY, -30f), 180f, Props.RandomCarColor(rng));
             Props.Car(t, new Vector3(P.MainX + 2.2f, RoadY, 22f), 0f, Props.RandomCarColor(rng));

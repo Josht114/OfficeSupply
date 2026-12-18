@@ -275,6 +275,7 @@
 <rect x="608" y="1232" width="48" height="44" fill="#3d9e5f" stroke="#2b2b2b" stroke-width="1"/>
 <rect x="608" y="1276" width="48" height="44" fill="#3d9e5f" stroke="#2b2b2b" stroke-width="1"/>
 <rect x="608" y="1320" width="48" height="48" fill="#3d9e5f" stroke="#2b2b2b" stroke-width="1"/>
+<rect x="702" y="1252" width="48" height="56" fill="#e0574a" stroke="#2b2b2b" stroke-width="1"/>
 <rect x="410" y="1368" width="50" height="48" fill="#e0574a" stroke="#2b2b2b" stroke-width="1"/>
 <rect x="460" y="1368" width="48" height="48" fill="#e0574a" stroke="#2b2b2b" stroke-width="1"/>
 <rect x="508" y="1368" width="48" height="48" fill="#e0574a" stroke="#2b2b2b" stroke-width="1"/>
@@ -310,7 +311,7 @@
 <text x="724" y="1047.7" font-size="11.3" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="724" dy="0">MULTI-STOREY</tspan><tspan x="724" dy="12.4">CAR PARK</tspan></text>
 <text x="472" y="1021.5" font-size="12.3" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="472" dy="0">BURGER</tspan><tspan x="472" dy="13.5">RESTAURANT</tspan></text>
 <text x="488" y="1118.3" font-size="8.6" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="488" dy="0">COFFEE</tspan><tspan x="488" dy="9.5">SHOP</tspan></text>
-<text x="312" y="945.2" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="312" dy="0">OFFICE</tspan><tspan x="312" dy="15.4">TOWER</tspan></text>
+<text x="312" y="945.2" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="312" dy="0">HAMILTON</tspan><tspan x="312" dy="15.4">HOUSE</tspan></text>
 <text x="328" y="834.6" font-size="7.1" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="328" dy="0">JAPANESE</tspan><tspan x="328" dy="7.8">RESTAURANT</tspan></text>
 <text x="328" y="775.1" font-size="11.8" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="328" dy="0">BEAUTY</tspan><tspan x="328" dy="13">&amp;</tspan><tspan x="328" dy="13">NAILS</tspan></text>
 <text x="328" y="730.2" font-size="8.9" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="328" dy="0">CHINESE</tspan><tspan x="328" dy="9.8">TAKEAWAY</tspan></text>
@@ -327,6 +328,7 @@
 <text x="632" y="1257.5" font-size="10.1" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="632" dy="0">BARBERS</tspan></text>
 <text x="632" y="1301.1" font-size="8.9" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="632" dy="0">BOOKSHOP</tspan></text>
 <text x="632" y="1341.6" font-size="11.8" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="632" dy="0">ESTATE</tspan><tspan x="632" dy="13">AGENTS</tspan></text>
+<text x="726" y="1283.5" font-size="10.1" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="726" dy="0">GRAHAMS</tspan></text>
 <text x="435" y="1396.3" font-size="12.4" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="435" dy="0">BAKERY</tspan></text>
 <text x="484" y="1396.9" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="484" dy="0">PIZZA</tspan></text>
 <text x="532" y="1389.2" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold"><tspan x="532" dy="0">CURRY</tspan><tspan x="532" dy="15.4">HOUSE</tspan></text>

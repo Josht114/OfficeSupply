@@ -10,7 +10,8 @@ namespace OfficeSupply.Tools
             string path = args.Length > 0 ? args[0] : TownMapSvg.DefaultPath;
             TownMapSvg.Write(path);
             System.Console.WriteLine("Wrote " + path + " (" + TownPlan.Buildings.Count + " buildings, " + TownPlan.Areas.Count + " ground areas)");
-            return CheckOverlaps();
+            int bad = CheckOverlaps();
+            return RouteCheck.Run() == 0 ? bad : 1;
         }
 
         static float Level(Ground g) => g == Ground.Road ? -0.12f : g == Ground.CarPark ? -0.06f : 0f;

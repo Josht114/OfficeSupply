@@ -13,7 +13,7 @@ $out = Join-Path ([System.IO.Path]::GetTempPath()) "OfficeSupplyTownMap"
 New-Item -ItemType Directory -Force $out | Out-Null
 $refs = Get-ChildItem $fw.FullName -Filter "*.dll" | Where-Object { ($_.Name -like "System*.dll" -and $_.Name -notlike "*.Native.dll") -or $_.Name -in @("netstandard.dll", "mscorlib.dll") } |
     ForEach-Object { "-r:$($_.FullName)" }
-$sources = @("Tools/TownMap/Program.cs", "Assets/Scripts/Core/TownPlan.cs", "Assets/Scripts/Core/TownMapSvg.cs")
+$sources = @("Tools/TownMap/Program.cs", "Tools/TownMap/RouteCheck.cs", "Assets/Scripts/Core/TownPlan.cs", "Assets/Scripts/Core/TownRoutes.cs", "Assets/Scripts/Core/TownMapSvg.cs")
 
 & $dotnet $csc -nologo -noconfig -nostdlib -t:exe -langversion:9 "-out:$out\TownMap.dll" @refs @sources
 if ($LASTEXITCODE -ne 0) { throw "Compile failed" }

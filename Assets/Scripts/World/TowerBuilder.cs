@@ -4,7 +4,7 @@ using static OfficeSupply.Shapes;
 namespace OfficeSupply
 {
     /// <summary>
-    /// "Tower House": a twelve-storey office tower on a double-height podium (see <see cref="TownPlan.Tower"/>).
+    /// "Hamilton House": a twelve-storey office tower on a double-height podium (see <see cref="TownPlan.Tower"/>).
     /// The podium's glass lobby is open to walk into; the floors above are exterior only.
     /// Authored with the entrance on local +Z.
     /// </summary>
@@ -17,7 +17,7 @@ namespace OfficeSupply
         public static void Build(Transform parent, Placement p, System.Random rng)
         {
             float w = p.W, d = p.D, hx = w / 2f, hz = d / 2f;
-            var t = Group(parent, "Office Tower", new Vector3(p.X, 0f, p.Z), p.Yaw);
+            var t = Group(parent, "Hamilton House", new Vector3(p.X, 0f, p.Z), p.Yaw);
             var stone = Palette.Get("TowerStone", new Color(0.78f, 0.76f, 0.72f), 0.25f);
             var marble = Palette.Get("Marble", new Color(0.9f, 0.89f, 0.86f), 0.85f);
             var darkGlass = Palette.Get("TowerGlass", new Color(0.1f, 0.16f, 0.22f), 0.95f, 0.6f);
@@ -43,7 +43,7 @@ namespace OfficeSupply
                 Box(t, "DoorFrame", new Vector3(x, glassTop / 2f, hz - 0.15f), new Vector3(0.16f, glassTop, 0.22f), steel);
             Box(t, "Transom", new Vector3(0f, 3.4f, hz - 0.15f), new Vector3(w - 0.8f, 0.12f, 0.2f), black, false);
             Box(t, "Fascia", new Vector3(0f, (glassTop + PodiumH) / 2f, hz - 0.2f), new Vector3(w + 0.2f, PodiumH - glassTop, 0.4f), navy);
-            Label(t, "FasciaText", "TOWER HOUSE", new Vector3(0f, (glassTop + PodiumH) / 2f, hz + 0.02f), 180f, 0.085f, Color.white);
+            Label(t, "FasciaText", "HAMILTON HOUSE", new Vector3(0f, (glassTop + PodiumH) / 2f, hz + 0.02f), 180f, 0.085f, Color.white);
             Box(t, "Canopy", new Vector3(0f, 3.6f, hz + 1.5f), new Vector3(7f, 0.2f, 3f), navy, false);
             foreach (float x in new[] { -3.2f, 3.2f })
                 Cyl(t, "CanopyPost", new Vector3(x, 1.75f, hz + 2.8f), 0.16f, 3.5f, steel);
@@ -54,7 +54,7 @@ namespace OfficeSupply
             Box(t, "ReceptionDesk", new Vector3(-6f, 0.55f, 1f), new Vector3(4.5f, 1.1f, 1f), navy);
             Box(t, "ReceptionTop", new Vector3(-6f, 1.12f, 1f), new Vector3(4.6f, 0.05f, 1.1f), marble, false);
             Box(t, "ReceptionWall", new Vector3(-6f, 2.5f, -hz + 0.45f), new Vector3(8f, 5f, 0.1f), Palette.Get("WalnutPanel", new Color(0.35f, 0.22f, 0.13f), 0.5f), false);
-            Label(t, "ReceptionText", "TOWER HOUSE", new Vector3(-6f, 3.6f, -hz + 0.52f), 180f, 0.05f, new Color(0.95f, 0.85f, 0.6f));
+            Label(t, "ReceptionText", "HAMILTON HOUSE", new Vector3(-6f, 3.6f, -hz + 0.52f), 180f, 0.05f, new Color(0.95f, 0.85f, 0.6f));
             // Security gates
             var gateGlass = Palette.Transparent("GateGlass", new Color(0.8f, 0.9f, 1f, 0.3f));
             for (int i = 0; i < 4; i++)
@@ -123,8 +123,17 @@ namespace OfficeSupply
             Box(t, "CrownBand", new Vector3(0f, top + 0.4f, tz), new Vector3(TowerW + 0.3f, 0.8f, td + 0.3f), navy, false);
             Cyl(t, "Mast", new Vector3(5f, top + 6f, tz), 0.25f, 6f, steel, false);
             Ball(t, "MastLight", new Vector3(5f, top + 9.1f, tz), Vector3.one * 0.35f, Palette.Emissive("RedLight", new Color(1f, 0.1f, 0.1f), 2f), false);
-            Box(t, "TopSignPanel", new Vector3(0f, top - 1.6f, TowerZ1 + 0.3f), new Vector3(12f, 1.8f, 0.2f), navy, false);
-            Label(t, "TopSign", "TOWER HOUSE", new Vector3(0f, top - 1.6f, TowerZ1 + 0.42f), 180f, 0.17f, Color.white);
+            // The name near the top of all four sides, so it can be read from anywhere in town
+            foreach (var (centre, yaw, width) in new[]
+            {
+                (new Vector3(0f, 0f, TowerZ1 + 0.3f), 0f, 20f), (new Vector3(0f, 0f, TowerZ0 - 0.3f), 180f, 20f),
+                (new Vector3(TowerW / 2f + 0.3f, 0f, tz), 90f, 13.4f), (new Vector3(-TowerW / 2f - 0.3f, 0f, tz), -90f, 13.4f),
+            })
+            {
+                var sign = Group(t, "TopSign", centre + new Vector3(0f, top - 2f, 0f), yaw);
+                Box(sign, "Panel", Vector3.zero, new Vector3(width, width * 0.13f, 0.2f), navy, false);
+                Label(sign, "Text", "HAMILTON HOUSE", new Vector3(0f, 0f, 0.13f), 180f, width * 0.0115f, Color.white);
+            }
         }
 
         static void Pane(Transform t, float x0, float x1, float y0, float y1, float hz, Material glass)

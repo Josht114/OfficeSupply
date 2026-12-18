@@ -38,19 +38,20 @@ namespace OfficeSupply
 
         void Awake() => rb = GetComponent<Rigidbody>();
 
-        bool BeingDriven
+        /// <summary>By this player or another one.</summary>
+        public bool BeingDriven
         {
             get
             {
-                var car = GetComponent<DrivableCar>();
-                return car != null && car.Driving;
+                var vehicle = GetComponent<Vehicle>();
+                return vehicle != null && (vehicle.Driving || vehicle.Puppeted);
             }
         }
 
         /// <summary>Frees it and gives it an impulse (N·s) at a point.</summary>
         public void Release(Vector3 impulse, Vector3 point)
         {
-            if (BeingDriven) return;                         // the player's car isn't knocked about by what it hits
+            if (BeingDriven) return;                         // the player's vehicle isn't knocked about by what it hits
             if (!Released)
             {
                 Released = true;
@@ -94,7 +95,7 @@ namespace OfficeSupply
             float lowest = float.MaxValue;
             foreach (var c in GetComponentsInChildren<Collider>())
             {
-                if (c.isTrigger) continue;
+                if (c.isTrigger || !c.enabled) continue;
                 var b = c.bounds;
                 lowest = Mathf.Min(lowest, transform.InverseTransformPoint(b.min).y);
             }
@@ -107,8 +108,8 @@ namespace OfficeSupply
         void OnCollisionEnter(Collision c)
         {
             if (Released || BeingDriven || c.rigidbody == null || c.rigidbody.isKinematic) return;
-            var driven = c.rigidbody.GetComponent<DrivableCar>();
-            if (driven != null && driven.Driving) return;    // the car being driven handles its own impacts
+            var driven = c.rigidbody.GetComponent<Vehicle>();
+            if (driven != null && driven.Driving) return;    // the vehicle being driven handles its own impacts
             Vector3 v = c.rigidbody.linearVelocity;
             if (c.relativeVelocity.magnitude > v.magnitude) v = c.relativeVelocity;
             if (Vector3.Dot(v, transform.position - c.rigidbody.position) < 0f) v = -v;

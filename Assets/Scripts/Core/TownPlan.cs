@@ -10,6 +10,9 @@ namespace OfficeSupply
         Takeaway, Restaurant, Salon, Barber, Pub, Gym, Pharmacy, Laundrette, Bakery, Desk, Retail,
     }
 
+    /// <summary>What someone sells from behind the counter of a shop, besides the shop's own trade.</summary>
+    public enum Trade { None, Guns, Armour, Melee }
+
     /// <summary>A flat rectangle of ground (x0..x1 east–west, z0..z1 south–north).</summary>
     public sealed class Area
     {
@@ -56,6 +59,7 @@ namespace OfficeSupply
         public string Sign;
         public string Colour;     // fascia colour, "#RRGGBB"
         public string TextColour; // sign lettering
+        public string Wall, Accent; // optional wall and trim colours; a shop with an accent gets the full house style
         public bool Roof = true;  // false when something is built on top (the rooftop car park)
     }
 
@@ -148,6 +152,20 @@ namespace OfficeSupply
         public static readonly List<Area> Areas = new List<Area>();
         public static readonly List<Placement> Buildings = new List<Placement>();
         public static readonly List<Shop> Shops = new List<Shop>();
+
+        /// <summary>Shops with a vendor in them. They have to be ones with a till at the back (Retail or Pharmacy).</summary>
+        public static readonly (string shop, Trade sells)[] Vendors =
+        {
+            ("PRINT & COPY", Trade.Guns), ("NEWSAGENT", Trade.Guns),
+            ("CHARITY SHOP", Trade.Armour), ("PHARMACY", Trade.Armour),
+            ("BOOKSHOP", Trade.Melee),
+        };
+
+        public static Trade VendorIn(string shop)
+        {
+            foreach (var v in Vendors) if (v.shop == shop) return v.sells;
+            return Trade.None;
+        }
 
         /// <summary>The old town's timber-framed houses, with their signs and colours.</summary>
         public static readonly List<OldHouse> OldTown = new List<OldHouse>();
@@ -531,8 +549,8 @@ namespace OfficeSupply
             Walkway(front, MainW0 - Walk, HrN + Walk, NrS - Walk);
             Walkway(front, MainW0 - Walk, RoofParkZ0 - 2f, HrS - Walk);
 
-            // Office tower on a two-storey podium, with its car park behind
-            Tower = Place("Office tower", Use.Office, front - 10f, -17f, 90f, 38f, 20f, 48f);
+            // Hamilton House: an office tower on a two-storey podium, with its car park behind
+            Tower = Place("Hamilton House", Use.Office, front - 10f, -17f, 90f, 38f, 20f, 48f);
             Lot(WsE + Walk, front - 20f, -36f, 2f);
 
             // Row of shops facing the main road, with a service yard behind
@@ -577,6 +595,11 @@ namespace OfficeSupply
             AddShop("BARBERS", ShopType.Barber, "#0D47A1", "#FFFFFF", 2f, -93.5f, -90f, 11f, 12f);
             AddShop("BOOKSHOP", ShopType.Retail, "#4E342E", "#FFE0B2", 2f, -104.5f, -90f, 11f, 12f);
             AddShop("ESTATE AGENTS", ShopType.Desk, "#37474F", "#FFFFFF", 2f, -116f, -90f, 12f, 12f);
+
+            // Grahams, across Market Street from the backs of those shops, in blue, white and orange
+            AddShop("GRAHAMS", ShopType.Bakery, "#1552A6", "#FFFFFF", MsE + Walk + 6f, -100f, -90f, 14f, 12f, 5f);
+            Shops[Shops.Count - 1].Wall = "#FFFFFF";
+            Shops[Shops.Count - 1].Accent = "#F57C00";
 
             // South side of the square, facing north
             AddShop("BAKERY", ShopType.Bakery, "#F5DEB3", "#5D4037", -47.25f, -128f, 0f, 12.5f, 12f);
