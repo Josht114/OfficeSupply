@@ -92,7 +92,7 @@ namespace OfficeSupply
             for (int i = lanes.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (lanes[i], lanes[j]) = (lanes[j], lanes[i]); }
             for (int i = 0; i < Mathf.Min(CarCount, lanes.Count); i++)
             {
-                var t = Props.Car(transform, Vector3.zero, 0f, Props.RandomCarColor(rng));
+                var t = Props.Car(transform, Vector3.zero, 0f, Props.RandomCarColor(rng), Props.CarKinds[i % Props.CarKinds.Length]);
                 t.name = "Traffic car " + i.ToString("00");
                 var wheels = new List<Transform>();
                 foreach (var w in t.GetComponentsInChildren<Transform>()) if (w.name == "Tyre" || w.name == "Hub") wheels.Add(w);

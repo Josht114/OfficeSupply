@@ -101,9 +101,13 @@ namespace OfficeSupply
             // --- Seating
             for (int i = 0; i < 3; i++)
                 Table(t, new Vector3(-4f + i * 2.6f, 0f, 1.8f), wood, black);
-            Box(t, "Sofa", new Vector3(HX - 0.6f, 0.25f, 0.3f), new Vector3(0.8f, 0.5f, 3.2f), sofa);
-            Box(t, "SofaBack", new Vector3(HX - 0.3f, 0.65f, 0.3f), new Vector3(0.25f, 0.8f, 3.2f), sofa);
-            Box(t, "CoffeeTable", new Vector3(HX - 1.6f, 0.22f, 0.3f), new Vector3(0.7f, 0.44f, 1.4f), wood);
+            bool models = ModelShapes.Has("Sofa") && ModelShapes.Has("CoffeeTable");
+            for (int s = -1; s <= 1 && models; s += 2)
+                ModelShapes.Furniture(t, "Sofa", new Vector3(HX - 0.65f, 0f, 0.3f + 0.82f * s), -90f, new Vector3(0.8f, 1f, 1f), ("Sofa", sofa));
+            if (!models) Box(t, "Sofa", new Vector3(HX - 0.6f, 0.25f, 0.3f), new Vector3(0.8f, 0.5f, 3.2f), sofa);
+            if (!models) Box(t, "SofaBack", new Vector3(HX - 0.3f, 0.65f, 0.3f), new Vector3(0.25f, 0.8f, 3.2f), sofa);
+            if (models) ModelShapes.Furniture(t, "CoffeeTable", new Vector3(HX - 1.7f, 0f, 0.3f), 90f, null, ("Wood", wood));
+            else Box(t, "CoffeeTable", new Vector3(HX - 1.6f, 0.22f, 0.3f), new Vector3(0.7f, 0.44f, 1.4f), wood);
             Box(t, "WindowBar", new Vector3(-1f, 1.05f, HZ - 0.45f), new Vector3(6f, 0.05f, 0.45f), wood, false);
             for (int i = 0; i < 5; i++)
                 Stool(t, new Vector3(-3.6f + i * 1.3f, 0f, HZ - 1f), black);
@@ -157,6 +161,7 @@ namespace OfficeSupply
             Cyl(g, "Foot", new Vector3(0f, 0.02f, 0f), 0.45f, 0.04f, metal, false);
             for (int s = -1; s <= 1; s += 2)
             {
+                if (ModelShapes.Has("Chair")) { ModelShapes.Furniture(g, "Chair", new Vector3(0.75f * s, 0f, 0f), -90f * s, null, ("Wood", top)); continue; }
                 Box(g, "Chair", new Vector3(0.75f * s, 0.45f, 0f), new Vector3(0.42f, 0.05f, 0.42f), top, false);
                 Box(g, "ChairBack", new Vector3(0.95f * s, 0.7f, 0f), new Vector3(0.04f, 0.5f, 0.42f), top, false);
                 Box(g, "ChairLegs", new Vector3(0.75f * s, 0.22f, 0f), new Vector3(0.36f, 0.44f, 0.36f), metal);

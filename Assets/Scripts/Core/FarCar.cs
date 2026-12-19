@@ -5,7 +5,7 @@ using UnityEngine;
 namespace OfficeSupply
 {
     /// <summary>
-    /// A car is about twenty separate parts. From a distance they're swapped for a single plain shape, shared by every car
+    /// A car is several separate parts, some in many materials. From a distance they're swapped for a single plain shape, shared by every car
     /// of the same build.
     /// </summary>
     public sealed class FarCar
@@ -33,18 +33,23 @@ namespace OfficeSupply
             var groups = new List<List<CombineInstance>>();
             var key = new StringBuilder();
             Material black = null;
-            foreach (var r in parts) if (r.name.StartsWith("Bumper")) black = r.sharedMaterial;
+            foreach (var r in parts) foreach (var m in r.sharedMaterials) if (m != null && m.name == "BlackPlastic") black = m;
             foreach (var r in parts)
             {
                 if (r.name == "Headlight" || r.name == "Taillight" || r.name == "Mirror" || r.name == "Hub") continue;
                 var mesh = r.GetComponent<MeshFilter>().sharedMesh;
                 if (mesh == null || !mesh.isReadable) continue;
-                var material = r.name == "Tyre" && black != null ? black : r.sharedMaterial;
-                int at = materials.IndexOf(material);
-                if (at < 0) { at = materials.Count; materials.Add(material); groups.Add(new List<CombineInstance>()); }
                 var place = car.worldToLocalMatrix * r.transform.localToWorldMatrix;
-                groups[at].Add(new CombineInstance { mesh = mesh, transform = place });
-                key.Append(at).Append(mesh.name).Append(((Vector3)place.GetColumn(3)).ToString("F2")).Append(r.transform.localScale.ToString("F2"));
+                var looks = r.sharedMaterials;
+                for (int s = 0; s < Mathf.Min(mesh.subMeshCount, looks.Length); s++)
+                {
+                    var material = r.name == "Tyre" && black != null ? black : looks[s];
+                    int at = materials.IndexOf(material);
+                    if (at < 0) { at = materials.Count; materials.Add(material); groups.Add(new List<CombineInstance>()); }
+                    groups[at].Add(new CombineInstance { mesh = mesh, subMeshIndex = s, transform = place });
+                    key.Append(at);
+                }
+                key.Append(mesh.name).Append(((Vector3)place.GetColumn(3)).ToString("F2")).Append(r.transform.localScale.ToString("F2"));
             }
             if (groups.Count == 0) return;
 

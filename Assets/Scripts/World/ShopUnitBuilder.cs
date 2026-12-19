@@ -169,12 +169,19 @@ namespace OfficeSupply
 
         static void TableSet(Transform t, Vector3 pos, int seats, Material top, Material chair)
         {
-            Box(t, "Table", pos + new Vector3(0f, 0.74f, 0f), new Vector3(0.9f, 0.04f, 0.9f), top);
-            Box(t, "TableLeg", pos + new Vector3(0f, 0.37f, 0f), new Vector3(0.08f, 0.72f, 0.08f), black, false);
+            bool models = ModelShapes.Has("Table") && ModelShapes.Has("CushionedChair");
+            if (models) ModelShapes.Furniture(t, "Table", pos, 0f, null, ("Wood", top));
+            else Box(t, "Table", pos + new Vector3(0f, 0.74f, 0f), new Vector3(0.9f, 0.04f, 0.9f), top);
+            if (!models) Box(t, "TableLeg", pos + new Vector3(0f, 0.37f, 0f), new Vector3(0.08f, 0.72f, 0.08f), black, false);
             for (int i = 0; i < seats; i++)
             {
                 float a = i * Mathf.PI * 2f / seats;
                 // Each chair faces the table: its local +Z points back towards the centre.
+                if (models)
+                {
+                    ModelShapes.Furniture(t, "CushionedChair", pos + new Vector3(Mathf.Sin(a) * 0.75f, 0f, Mathf.Cos(a) * 0.75f), a * Mathf.Rad2Deg + 180f, null, ("Red", chair));
+                    continue;
+                }
                 var c = Group(t, "Chair", pos + new Vector3(Mathf.Sin(a) * 0.75f, 0f, Mathf.Cos(a) * 0.75f), a * Mathf.Rad2Deg + 180f);
                 Box(c, "Seat", new Vector3(0f, 0.45f, 0f), new Vector3(0.42f, 0.05f, 0.42f), chair, false);
                 Box(c, "Back", new Vector3(0f, 0.72f, -0.2f), new Vector3(0.42f, 0.5f, 0.04f), chair, false);

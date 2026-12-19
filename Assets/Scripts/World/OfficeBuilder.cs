@@ -269,25 +269,29 @@ namespace OfficeSupply
             Chair(t, new Vector3(9.4f, 0f, -5.3f), 180f, false);
 
             // Bookshelf on the east wall
-            var shelf = Group(t, "Bookshelf", new Vector3(HalfW - 0.2f, 0f, -4.4f), -90f);
-            Box(shelf, "Back", new Vector3(0f, 1.1f, -0.18f), new Vector3(1.8f, 2.2f, 0.04f), darkWood);
-            Box(shelf, "Side_L", new Vector3(-0.88f, 1.1f, 0f), new Vector3(0.04f, 2.2f, 0.38f), darkWood);
-            Box(shelf, "Side_R", new Vector3(0.88f, 1.1f, 0f), new Vector3(0.04f, 2.2f, 0.38f), darkWood);
-            for (int s = 0; s < 5; s++)
+            if (ModelShapes.Has("Bookcase")) ModelShapes.Furniture(t, "Bookcase", new Vector3(HalfW - 0.22f, 0f, -4.4f), -90f);
+            else
             {
-                float y = 0.05f + s * 0.52f;
-                Box(shelf, "Shelf", new Vector3(0f, y, 0f), new Vector3(1.76f, 0.03f, 0.36f), darkWood, false);
-                if (s == 4) break;
-                float x = -0.8f;
-                while (x < 0.75f)
+                var shelf = Group(t, "Bookshelf", new Vector3(HalfW - 0.2f, 0f, -4.4f), -90f);
+                Box(shelf, "Back", new Vector3(0f, 1.1f, -0.18f), new Vector3(1.8f, 2.2f, 0.04f), darkWood);
+                Box(shelf, "Side_L", new Vector3(-0.88f, 1.1f, 0f), new Vector3(0.04f, 2.2f, 0.38f), darkWood);
+                Box(shelf, "Side_R", new Vector3(0.88f, 1.1f, 0f), new Vector3(0.04f, 2.2f, 0.38f), darkWood);
+                for (int s = 0; s < 5; s++)
                 {
-                    float bw = 0.04f + (float)rng.NextDouble() * 0.05f;
-                    float bh = 0.28f + (float)rng.NextDouble() * 0.14f;
-                    var c = Color.HSVToRGB((float)rng.NextDouble(), 0.5f, 0.55f);
-                    Box(shelf, "Book", new Vector3(x + bw / 2f, y + 0.015f + bh / 2f, 0f), new Vector3(bw, bh, 0.24f),
-                        Palette.Get("Book" + rng.Next(0, 6), c, 0.3f), false);
-                    x += bw + 0.005f;
-                    if (rng.NextDouble() < 0.08) x += 0.15f;
+                    float y = 0.05f + s * 0.52f;
+                    Box(shelf, "Shelf", new Vector3(0f, y, 0f), new Vector3(1.76f, 0.03f, 0.36f), darkWood, false);
+                    if (s == 4) break;
+                    float x = -0.8f;
+                    while (x < 0.75f)
+                    {
+                        float bw = 0.04f + (float)rng.NextDouble() * 0.05f;
+                        float bh = 0.28f + (float)rng.NextDouble() * 0.14f;
+                        var c = Color.HSVToRGB((float)rng.NextDouble(), 0.5f, 0.55f);
+                        Box(shelf, "Book", new Vector3(x + bw / 2f, y + 0.015f + bh / 2f, 0f), new Vector3(bw, bh, 0.24f),
+                            Palette.Get("Book" + rng.Next(0, 6), c, 0.3f), false);
+                        x += bw + 0.005f;
+                        if (rng.NextDouble() < 0.08) x += 0.15f;
+                    }
                 }
             }
 
@@ -351,13 +355,21 @@ namespace OfficeSupply
             Label(t, "Logo", "OFFICE SUPPLY CO.", new Vector3(-6f, 2.2f, -HalfD + 0.06f), 180f, 0.06f, Color.white);
 
             // Waiting area
-            var sofa = Group(t, "Sofa", new Vector3(-10.4f, 0f, -7.6f), 0f);
-            Box(sofa, "Seat", new Vector3(0f, 0.22f, 0f), new Vector3(2f, 0.44f, 0.85f), accent);
-            Box(sofa, "Back", new Vector3(0f, 0.6f, -0.35f), new Vector3(2f, 0.5f, 0.2f), accent);
-            Box(sofa, "Arm_L", new Vector3(-0.95f, 0.35f, 0f), new Vector3(0.15f, 0.35f, 0.85f), accent);
-            Box(sofa, "Arm_R", new Vector3(0.95f, 0.35f, 0f), new Vector3(0.15f, 0.35f, 0.85f), accent);
-            Box(t, "CoffeeTable", new Vector3(-10.4f, 0.22f, -6.3f), new Vector3(1.2f, 0.04f, 0.6f), darkWood);
-            Box(t, "CoffeeTableBase", new Vector3(-10.4f, 0.1f, -6.3f), new Vector3(1f, 0.2f, 0.4f), black);
+            if (ModelShapes.Has("Sofa") && ModelShapes.Has("CoffeeTable"))
+            {
+                ModelShapes.Furniture(t, "Sofa", new Vector3(-10.4f, 0f, -7.6f), 0f, null, ("Sofa", accent));
+                ModelShapes.Furniture(t, "CoffeeTable", new Vector3(-10.4f, 0f, -6.3f), 0f, new Vector3(1f, 0.57f, 1f));
+            }
+            else
+            {
+                var sofa = Group(t, "Sofa", new Vector3(-10.4f, 0f, -7.6f), 0f);
+                Box(sofa, "Seat", new Vector3(0f, 0.22f, 0f), new Vector3(2f, 0.44f, 0.85f), accent);
+                Box(sofa, "Back", new Vector3(0f, 0.6f, -0.35f), new Vector3(2f, 0.5f, 0.2f), accent);
+                Box(sofa, "Arm_L", new Vector3(-0.95f, 0.35f, 0f), new Vector3(0.15f, 0.35f, 0.85f), accent);
+                Box(sofa, "Arm_R", new Vector3(0.95f, 0.35f, 0f), new Vector3(0.15f, 0.35f, 0.85f), accent);
+                Box(t, "CoffeeTable", new Vector3(-10.4f, 0.22f, -6.3f), new Vector3(1.2f, 0.04f, 0.6f), darkWood);
+                Box(t, "CoffeeTableBase", new Vector3(-10.4f, 0.1f, -6.3f), new Vector3(1f, 0.2f, 0.4f), black);
+            }
             Box(t, "Magazine", new Vector3(-10.6f, 0.245f, -6.3f), new Vector3(0.2f, 0.01f, 0.28f),
                 Palette.Get("Magazine", new Color(0.9f, 0.75f, 0.2f), 0.4f), false, Quaternion.Euler(0f, 12f, 0f));
             Plant(t, new Vector3(-11.4f, 0f, -8.4f), 1.3f);

@@ -15,9 +15,16 @@ namespace OfficeSupply
 
         public static Color RandomCarColor(System.Random rng) => CarColors[rng.Next(CarColors.Length)];
 
+        /// <summary>What's on the roads. (Taxis and police cars come in their own colours.)</summary>
+        public static readonly string[] CarKinds = { "Saloon", "Hatchback", "Taxi", "Saloon", "Hatchback", "Racer", "Saloon", "Police", "Hatchback", "Saloon" };
+
         /// <summary>A parked car; its nose points along local +Z.</summary>
-        public static Transform Car(Transform parent, Vector3 pos, float yaw, Color color)
+        /// <param name="kind">Which model; otherwise it depends on where it's parked.</param>
+        public static Transform Car(Transform parent, Vector3 pos, float yaw, Color color, string kind = null)
         {
+            if (kind == null) kind = CarKinds[Mathf.Abs(Mathf.RoundToInt(pos.x * 3f + pos.z * 7f + pos.y * 5f)) % CarKinds.Length];
+            if (ModelShapes.Has(kind)) return ModelCar(parent, pos, yaw, color, kind);
+
             var paint = Palette.Get("CarPaint_" + ColorUtility.ToHtmlStringRGB(color), color, 0.85f, 0.35f);
             var black = Palette.Get("BlackPlastic", new Color(0.08f, 0.08f, 0.09f), 0.5f);
             var tyre = Palette.Get("Tyre", new Color(0.05f, 0.05f, 0.05f), 0.2f);
@@ -48,13 +55,52 @@ namespace OfficeSupply
             return car;
         }
 
+        /// <summary>A car from a model: the body in one piece, and four wheels that turn.</summary>
+        static Transform ModelCar(Transform parent, Vector3 pos, float yaw, Color color, string kind)
+        {
+            var paint = Palette.Get("CarPaint_" + ColorUtility.ToHtmlStringRGB(color), color, 0.85f, 0.35f);
+            var car = Group(parent, "Car", pos, yaw);
+            var body = ModelShapes.Place(car, kind, "Body", default, 0f, null, ("Paint", paint));
+            Bounds all = ModelShapes.Size(kind, "Body"), wheel = ModelShapes.Size(kind, "Tyre");
+
+            // Solid up to the bonnet, and again for the cabin. It starts high enough to clear a kerb
+            bool low = kind == "Racer";
+            const float Floor = 0.27f;
+            float belt = low ? 0.85f : 0.95f, roof = Mathf.Min(all.max.y, 1.66f);
+            float back = low ? -1.3f : -1.2f, front = low ? 0.1f : 0.6f;
+            var lower = body.AddComponent<BoxCollider>();
+            lower.center = new Vector3(0f, (Floor + belt) / 2f, all.center.z);
+            lower.size = new Vector3(1.8f, belt - Floor, all.size.z);
+            var cabin = body.AddComponent<BoxCollider>();
+            cabin.center = new Vector3(0f, (belt + roof) / 2f - 0.01f, (back + front) / 2f);
+            cabin.size = new Vector3(1.55f, roof - belt + 0.02f, front - back);
+
+            // The wheel is modelled for the left
+            for (int s = -1; s <= 1; s += 2)
+                for (int e = -1; e <= 1; e += 2)
+                    ModelShapes.Place(car, kind, "Tyre", new Vector3((0.96f - wheel.extents.x) * s, wheel.extents.y, 1.35f * e), s < 0 ? 0f : 180f);
+            Knockable.Attach(car.gameObject, 1200f, 3f, isCar: true);
+            return car;
+        }
+
         public static void Tree(Transform parent, Vector3 pos, float size, System.Random rng)
         {
             var bark = Palette.Get("Bark", new Color(0.32f, 0.22f, 0.14f), 0.15f);
             var leaves = rng.NextDouble() < 0.5
                 ? Palette.Get("TreeLeaf", new Color(0.18f, 0.42f, 0.16f), 0.15f)
                 : Palette.Get("TreeLeafLight", new Color(0.3f, 0.52f, 0.2f), 0.15f);
-            var tr = Group(parent, "Tree", pos, (float)rng.NextDouble() * 360f);
+            float turn = (float)rng.NextDouble() * 360f;
+            var tr = Group(parent, "Tree", pos, turn);
+            string kind = "Tree" + (1 + (int)(turn * 10f) % 4);
+            if (ModelShapes.Has(kind))
+            {
+                var trunk = ModelShapes.Place(tr, kind, "Trunk", default, 0f, Vector3.one * size);
+                var solid = trunk.AddComponent<MeshCollider>();
+                solid.sharedMesh = trunk.GetComponent<MeshFilter>().sharedMesh;
+                solid.convex = true;
+                ModelShapes.Place(tr, kind, "Canopy", default, 0f, Vector3.one * size, ("Leaves", leaves));
+                return;
+            }
             Cyl(tr, "Trunk", new Vector3(0f, 1.3f * size, 0f), 0.28f * size, 2.6f * size, bark);
             Ball(tr, "Canopy", new Vector3(0f, 3.4f * size, 0f), new Vector3(2.8f, 2.4f, 2.8f) * size, leaves, false);
             Ball(tr, "Canopy", new Vector3(0.7f * size, 3.9f * size, 0.3f * size), new Vector3(1.9f, 1.8f, 1.9f) * size, leaves, false);

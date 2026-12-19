@@ -1,0 +1,3 @@
+Made from free models by Quaternius (https://quaternius.com), all CC0, downloaded from https://opengameart.org:
+Car Pack (cars), Ultimate Gun Pack - July 2019 (guns), Nature pack vol.3 (trees) and Furniture Pack (chairs, tables, sofas, bookcase).
+Tools/Models/bake.py converted them.

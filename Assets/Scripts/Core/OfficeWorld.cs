@@ -75,7 +75,7 @@ namespace OfficeSupply
             if (cam.GetComponent<Hud>() == null) cam.gameObject.AddComponent<Hud>();
 
             // Any car can be driven; this red one waits at the kerb in front of the office (eastbound lane of the east arm)
-            Props.Car(null, new Vector3(-8f, OutsideBuilder.RoadY, TownPlan.EwN - 1.8f), 90f, new Color(0.75f, 0.08f, 0.1f));
+            Props.Car(null, new Vector3(-8f, OutsideBuilder.RoadY, TownPlan.EwN - 1.8f), 90f, new Color(0.75f, 0.08f, 0.1f), "Racer");
             var vehicles = cam.GetComponent<VehicleControl>();
             if (vehicles == null) vehicles = cam.gameObject.AddComponent<VehicleControl>();
             vehicles.player = player;

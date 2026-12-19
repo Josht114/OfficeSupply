@@ -48,6 +48,14 @@ namespace OfficeSupply
 
         static void PistolGrip(Transform g, Material m) => B(g, "Grip", 0f, -0.04f, -0.005f, 0.03f, 0.1f, 0.045f, m, 14f);
 
+        /// <summary>The ready-made model, if there is one. It's placed like everything here, with the grip in the hand.</summary>
+        static bool Model(Transform g)
+        {
+            if (!ModelShapes.Has(g.name)) return false;
+            ModelShapes.Place(g, g.name, "Gun");
+            return true;
+        }
+
         static Weapon Make(Transform g, string name, HoldPose pose, Vector3 muzzle, Vector3? foregrip = null)
             => new Weapon
             {
@@ -58,25 +66,33 @@ namespace OfficeSupply
         static Weapon Pistol(Transform wrist)
         {
             var g = Root(wrist, "Pistol");
-            B(g, "Slide", 0f, 0.035f, 0.07f, 0.028f, 0.04f, 0.19f, metal);
-            B(g, "Frame", 0f, 0.008f, 0.06f, 0.026f, 0.02f, 0.15f, metal);
-            PistolGrip(g, grip);
-            B(g, "TriggerGuard", 0f, -0.012f, 0.035f, 0.006f, 0.022f, 0.04f, metal);
-            B(g, "Sight", 0f, 0.058f, 0.15f, 0.006f, 0.008f, 0.01f, metal);
-            return Make(g, "Pistol", HoldPose.OneHand, new Vector3(0f, 0.035f, 0.17f));
+            bool made = Model(g);
+            if (!made)
+            {
+                B(g, "Slide", 0f, 0.035f, 0.07f, 0.028f, 0.04f, 0.19f, metal);
+                B(g, "Frame", 0f, 0.008f, 0.06f, 0.026f, 0.02f, 0.15f, metal);
+                PistolGrip(g, grip);
+                B(g, "TriggerGuard", 0f, -0.012f, 0.035f, 0.006f, 0.022f, 0.04f, metal);
+                B(g, "Sight", 0f, 0.058f, 0.15f, 0.006f, 0.008f, 0.01f, metal);
+            }
+            return Make(g, "Pistol", HoldPose.OneHand, made ? new Vector3(0f, 0.03f, 0.18f) : new Vector3(0f, 0.035f, 0.17f));
         }
 
         static Weapon Revolver(Transform wrist)
         {
             var g = Root(wrist, "Revolver");
-            B(g, "Frame", 0f, 0.025f, 0.045f, 0.026f, 0.06f, 0.11f, steel);
-            Tube(g, "Cylinder", 0f, 0.03f, 0.06f, 0.05f, 0.055f, metal);
-            Tube(g, "Barrel", 0f, 0.042f, 0.18f, 0.024f, 0.19f, steel);
-            B(g, "Underlug", 0f, 0.022f, 0.16f, 0.014f, 0.02f, 0.14f, steel);
-            B(g, "Hammer", 0f, 0.06f, -0.015f, 0.008f, 0.025f, 0.015f, metal, -25f);
-            B(g, "Sight", 0f, 0.06f, 0.26f, 0.005f, 0.014f, 0.012f, metal);
-            PistolGrip(g, wood);
-            var w = Make(g, "Revolver", HoldPose.OneHand, new Vector3(0f, 0.042f, 0.28f));
+            bool made = Model(g);
+            if (!made)
+            {
+                B(g, "Frame", 0f, 0.025f, 0.045f, 0.026f, 0.06f, 0.11f, steel);
+                Tube(g, "Cylinder", 0f, 0.03f, 0.06f, 0.05f, 0.055f, metal);
+                Tube(g, "Barrel", 0f, 0.042f, 0.18f, 0.024f, 0.19f, steel);
+                B(g, "Underlug", 0f, 0.022f, 0.16f, 0.014f, 0.02f, 0.14f, steel);
+                B(g, "Hammer", 0f, 0.06f, -0.015f, 0.008f, 0.025f, 0.015f, metal, -25f);
+                B(g, "Sight", 0f, 0.06f, 0.26f, 0.005f, 0.014f, 0.012f, metal);
+                PistolGrip(g, wood);
+            }
+            var w = Make(g, "Revolver", HoldPose.OneHand, made ? new Vector3(0f, 0.036f, 0.246f) : new Vector3(0f, 0.042f, 0.28f));
             w.magazine = 6; w.interval = 0.45f; w.reload = 2f; w.impulse = 90f; w.maxKnockMass = 130f; w.recoil = 3.2f;
             w.soundSeconds = 0.5f; w.soundDecay = 14f; w.soundBody = 0.14f;
             return w;
@@ -85,15 +101,19 @@ namespace OfficeSupply
         static Weapon Smg(Transform wrist)
         {
             var g = Root(wrist, "SMG");
-            B(g, "Body", 0f, 0.035f, 0.07f, 0.045f, 0.07f, 0.32f, metal);
-            Tube(g, "Barrel", 0f, 0.04f, 0.27f, 0.022f, 0.1f, metal);
-            B(g, "Magazine", 0f, -0.08f, 0.1f, 0.022f, 0.17f, 0.04f, grip, -6f);
-            PistolGrip(g, grip);
-            B(g, "FrontGrip", 0f, -0.035f, 0.2f, 0.026f, 0.08f, 0.03f, grip);
-            B(g, "StockArm", 0f, 0.045f, -0.17f, 0.014f, 0.014f, 0.18f, metal);
-            B(g, "StockEnd", 0f, 0.015f, -0.26f, 0.026f, 0.1f, 0.016f, grip);
-            B(g, "Sight", 0f, 0.085f, 0.04f, 0.02f, 0.03f, 0.04f, metal);
-            var w = Make(g, "Submachine gun", HoldPose.Shoulder, new Vector3(0f, 0.04f, 0.33f), new Vector3(0f, -0.01f, 0.2f));
+            bool made = Model(g);
+            if (!made)
+            {
+                B(g, "Body", 0f, 0.035f, 0.07f, 0.045f, 0.07f, 0.32f, metal);
+                Tube(g, "Barrel", 0f, 0.04f, 0.27f, 0.022f, 0.1f, metal);
+                B(g, "Magazine", 0f, -0.08f, 0.1f, 0.022f, 0.17f, 0.04f, grip, -6f);
+                PistolGrip(g, grip);
+                B(g, "FrontGrip", 0f, -0.035f, 0.2f, 0.026f, 0.08f, 0.03f, grip);
+                B(g, "StockArm", 0f, 0.045f, -0.17f, 0.014f, 0.014f, 0.18f, metal);
+                B(g, "StockEnd", 0f, 0.015f, -0.26f, 0.026f, 0.1f, 0.016f, grip);
+                B(g, "Sight", 0f, 0.085f, 0.04f, 0.02f, 0.03f, 0.04f, metal);
+            }
+            var w = Make(g, "Submachine gun", HoldPose.Shoulder, made ? new Vector3(0f, 0.059f, 0.351f) : new Vector3(0f, 0.04f, 0.33f), made ? new Vector3(0f, 0.01f, 0.243f) : new Vector3(0f, -0.01f, 0.2f));
             w.magazine = 30; w.interval = 0.07f; w.reload = 1.6f; w.automatic = true; w.spread = 1.6f; w.impulse = 22f; w.recoil = 0.5f; w.range = 150f;
             w.soundSeconds = 0.18f; w.soundDecay = 34f; w.soundVolume = 0.6f;
             return w;
@@ -102,18 +122,22 @@ namespace OfficeSupply
         static Weapon Rifle(Transform wrist)
         {
             var g = Root(wrist, "AssaultRifle");
-            B(g, "Receiver", 0f, 0.035f, 0.05f, 0.045f, 0.075f, 0.26f, metal);
-            B(g, "Handguard", 0f, 0.042f, 0.28f, 0.05f, 0.055f, 0.22f, olive);
-            Tube(g, "Barrel", 0f, 0.045f, 0.48f, 0.02f, 0.2f, metal);
-            Tube(g, "FlashHider", 0f, 0.045f, 0.59f, 0.03f, 0.05f, metal);
-            B(g, "Magazine", 0f, -0.06f, 0.1f, 0.026f, 0.15f, 0.06f, grip, -14f);
-            PistolGrip(g, grip);
-            B(g, "StockTube", 0f, 0.04f, -0.15f, 0.025f, 0.03f, 0.16f, metal);
-            B(g, "Stock", 0f, 0.015f, -0.27f, 0.035f, 0.11f, 0.12f, olive);
-            B(g, "Rail", 0f, 0.078f, 0.12f, 0.018f, 0.012f, 0.34f, metal);
-            B(g, "Optic", 0f, 0.105f, 0.04f, 0.03f, 0.04f, 0.07f, grip);
-            B(g, "OpticLens", 0f, 0.107f, 0.076f, 0.022f, 0.028f, 0.004f, glass);
-            var w = Make(g, "Assault rifle", HoldPose.Shoulder, new Vector3(0f, 0.045f, 0.62f), new Vector3(0f, 0.01f, 0.26f));
+            bool made = Model(g);
+            if (!made)
+            {
+                B(g, "Receiver", 0f, 0.035f, 0.05f, 0.045f, 0.075f, 0.26f, metal);
+                B(g, "Handguard", 0f, 0.042f, 0.28f, 0.05f, 0.055f, 0.22f, olive);
+                Tube(g, "Barrel", 0f, 0.045f, 0.48f, 0.02f, 0.2f, metal);
+                Tube(g, "FlashHider", 0f, 0.045f, 0.59f, 0.03f, 0.05f, metal);
+                B(g, "Magazine", 0f, -0.06f, 0.1f, 0.026f, 0.15f, 0.06f, grip, -14f);
+                PistolGrip(g, grip);
+                B(g, "StockTube", 0f, 0.04f, -0.15f, 0.025f, 0.03f, 0.16f, metal);
+                B(g, "Stock", 0f, 0.015f, -0.27f, 0.035f, 0.11f, 0.12f, olive);
+                B(g, "Rail", 0f, 0.078f, 0.12f, 0.018f, 0.012f, 0.34f, metal);
+                B(g, "Optic", 0f, 0.105f, 0.04f, 0.03f, 0.04f, 0.07f, grip);
+                B(g, "OpticLens", 0f, 0.107f, 0.076f, 0.022f, 0.028f, 0.004f, glass);
+            }
+            var w = Make(g, "Assault rifle", HoldPose.Shoulder, made ? new Vector3(0f, 0.054f, 0.622f) : new Vector3(0f, 0.045f, 0.62f), made ? new Vector3(0f, 0.015f, 0.32f) : new Vector3(0f, 0.01f, 0.26f));
             w.magazine = 30; w.interval = 0.1f; w.reload = 1.9f; w.automatic = true; w.spread = 0.7f; w.impulse = 38f; w.recoil = 0.8f; w.zoom = 28f;
             w.soundSeconds = 0.3f; w.soundDecay = 24f; w.soundVolume = 0.75f;
             return w;
@@ -122,14 +146,18 @@ namespace OfficeSupply
         static Weapon Shotgun(Transform wrist)
         {
             var g = Root(wrist, "Shotgun");
-            B(g, "Receiver", 0f, 0.03f, 0.06f, 0.045f, 0.065f, 0.2f, metal);
-            Tube(g, "Barrel", 0f, 0.048f, 0.41f, 0.028f, 0.5f, metal);
-            Tube(g, "MagTube", 0f, 0.018f, 0.36f, 0.026f, 0.4f, metal);
-            Tube(g, "Pump", 0f, 0.016f, 0.3f, 0.05f, 0.14f, wood);
-            B(g, "GripWood", 0f, -0.012f, -0.05f, 0.032f, 0.055f, 0.12f, wood, -20f);
-            B(g, "Stock", 0f, -0.02f, -0.22f, 0.038f, 0.1f, 0.24f, wood, -6f);
-            B(g, "Bead", 0f, 0.066f, 0.65f, 0.006f, 0.008f, 0.006f, steel);
-            var w = Make(g, "Shotgun", HoldPose.Shoulder, new Vector3(0f, 0.048f, 0.67f), new Vector3(0f, -0.01f, 0.28f));
+            bool made = Model(g);
+            if (!made)
+            {
+                B(g, "Receiver", 0f, 0.03f, 0.06f, 0.045f, 0.065f, 0.2f, metal);
+                Tube(g, "Barrel", 0f, 0.048f, 0.41f, 0.028f, 0.5f, metal);
+                Tube(g, "MagTube", 0f, 0.018f, 0.36f, 0.026f, 0.4f, metal);
+                Tube(g, "Pump", 0f, 0.016f, 0.3f, 0.05f, 0.14f, wood);
+                B(g, "GripWood", 0f, -0.012f, -0.05f, 0.032f, 0.055f, 0.12f, wood, -20f);
+                B(g, "Stock", 0f, -0.02f, -0.22f, 0.038f, 0.1f, 0.24f, wood, -6f);
+                B(g, "Bead", 0f, 0.066f, 0.65f, 0.006f, 0.008f, 0.006f, steel);
+            }
+            var w = Make(g, "Shotgun", HoldPose.Shoulder, made ? new Vector3(0f, 0.026f, 0.695f) : new Vector3(0f, 0.048f, 0.67f), made ? new Vector3(0f, -0.035f, 0.33f) : new Vector3(0f, -0.01f, 0.28f));
             w.magazine = 8; w.interval = 0.75f; w.reload = 2.4f; w.pellets = 9; w.spread = 4.5f; w.impulse = 26f; w.maxKnockMass = 130f; w.recoil = 4f; w.range = 70f;
             w.soundSeconds = 0.6f; w.soundDecay = 11f; w.soundBody = 0.12f; w.soundVolume = 1f;
             return w;
@@ -138,20 +166,24 @@ namespace OfficeSupply
         static Weapon Sniper(Transform wrist)
         {
             var g = Root(wrist, "SniperRifle");
-            B(g, "Receiver", 0f, 0.035f, 0.07f, 0.04f, 0.055f, 0.28f, metal);
-            B(g, "ForeStock", 0f, 0.02f, 0.27f, 0.045f, 0.045f, 0.26f, olive);
-            Tube(g, "Barrel", 0f, 0.048f, 0.6f, 0.024f, 0.6f, metal);
-            Tube(g, "MuzzleBrake", 0f, 0.048f, 0.93f, 0.04f, 0.07f, metal);
-            B(g, "Magazine", 0f, -0.025f, 0.1f, 0.028f, 0.07f, 0.08f, grip);
-            PistolGrip(g, olive);
-            B(g, "Stock", 0f, 0.01f, -0.22f, 0.038f, 0.1f, 0.26f, olive);
-            B(g, "CheekRest", 0f, 0.07f, -0.2f, 0.034f, 0.025f, 0.14f, grip);
-            Tube(g, "Scope", 0f, 0.115f, 0.08f, 0.034f, 0.24f, metal);
-            Tube(g, "ScopeBell", 0f, 0.115f, 0.21f, 0.052f, 0.06f, metal);
-            Tube(g, "ScopeLens", 0f, 0.115f, 0.242f, 0.044f, 0.004f, glass);
-            foreach (float z in new[] { 0.02f, 0.14f }) B(g, "ScopeMount", 0f, 0.085f, z, 0.016f, 0.04f, 0.02f, metal);
-            foreach (int s in new[] { -1, 1 }) B(g, "Bipod", s * 0.022f, 0f, 0.46f, 0.01f, 0.012f, 0.2f, metal);
-            var w = Make(g, "Sniper rifle", HoldPose.Shoulder, new Vector3(0f, 0.048f, 0.97f), new Vector3(0f, -0.005f, 0.26f));
+            bool made = Model(g);
+            if (!made)
+            {
+                B(g, "Receiver", 0f, 0.035f, 0.07f, 0.04f, 0.055f, 0.28f, metal);
+                B(g, "ForeStock", 0f, 0.02f, 0.27f, 0.045f, 0.045f, 0.26f, olive);
+                Tube(g, "Barrel", 0f, 0.048f, 0.6f, 0.024f, 0.6f, metal);
+                Tube(g, "MuzzleBrake", 0f, 0.048f, 0.93f, 0.04f, 0.07f, metal);
+                B(g, "Magazine", 0f, -0.025f, 0.1f, 0.028f, 0.07f, 0.08f, grip);
+                PistolGrip(g, olive);
+                B(g, "Stock", 0f, 0.01f, -0.22f, 0.038f, 0.1f, 0.26f, olive);
+                B(g, "CheekRest", 0f, 0.07f, -0.2f, 0.034f, 0.025f, 0.14f, grip);
+                Tube(g, "Scope", 0f, 0.115f, 0.08f, 0.034f, 0.24f, metal);
+                Tube(g, "ScopeBell", 0f, 0.115f, 0.21f, 0.052f, 0.06f, metal);
+                Tube(g, "ScopeLens", 0f, 0.115f, 0.242f, 0.044f, 0.004f, glass);
+                foreach (float z in new[] { 0.02f, 0.14f }) B(g, "ScopeMount", 0f, 0.085f, z, 0.016f, 0.04f, 0.02f, metal);
+                foreach (int s in new[] { -1, 1 }) B(g, "Bipod", s * 0.022f, 0f, 0.46f, 0.01f, 0.012f, 0.2f, metal);
+            }
+            var w = Make(g, "Sniper rifle", HoldPose.Shoulder, made ? new Vector3(0f, 0.05f, 0.819f) : new Vector3(0f, 0.048f, 0.97f), made ? new Vector3(0f, -0.005f, 0.269f) : new Vector3(0f, -0.005f, 0.26f));
             w.magazine = 5; w.interval = 1.2f; w.reload = 2.6f; w.impulse = 220f; w.maxKnockMass = 130f; w.recoil = 5f; w.range = 400f; w.zoom = 50f;
             w.soundSeconds = 0.8f; w.soundDecay = 8f; w.soundBody = 0.1f; w.soundVolume = 1f;
             return w;

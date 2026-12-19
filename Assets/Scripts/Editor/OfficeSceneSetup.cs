@@ -18,7 +18,7 @@ namespace OfficeSupply.EditorTools
         const string VersionFile = "Assets/Generated/SceneVersion.txt";
 
         /// <summary>Bump when the generated content changes; the scene is rebuilt on next editor load.</summary>
-        const string ContentVersion = "18";
+        const string ContentVersion = "19";
 
         /// <summary>Also rebuilt when the ready-made player model is added or taken away.</summary>
         static string SceneVersion => ContentVersion + (File.Exists(CharacterImport.Folder + "Suit.fbx") ? " with Suit" : "");
@@ -52,6 +52,7 @@ namespace OfficeSupply.EditorTools
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!ModelShapes.Has("Saloon")) Debug.LogWarning("[Office Supply] The models in Assets/Resources/Models are missing, so plain shapes are used instead.");
 
             Directory.CreateDirectory(MaterialFolder);
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));

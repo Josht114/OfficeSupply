@@ -74,6 +74,7 @@ namespace OfficeSupply
                     r.shadowCastingMode = ShadowCastingMode.Off;
                     hidden++;
                 }
+                if (r.name == "Trunk") continue;                                   // or the rest of the tree would hang in the air
                 for (int i = 0; i < Sizes.Length; i++)
                     if (size < Sizes[i].size) { r.gameObject.layer = FirstLayer + i; break; }
             }

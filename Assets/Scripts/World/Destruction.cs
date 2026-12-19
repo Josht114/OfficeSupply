@@ -792,6 +792,24 @@ namespace OfficeSupply
                 if (!p.Alive || p.Kind == Kind.Mesh && p.Longest > 3f && zone.HasValue) continue;
                 if (zone.HasValue && p.B.max.y < 0.8f) continue;          // low things aren't holding anything: let it land on them
                 if (!zone.HasValue) where.Encapsulate(p.B);
+                if (p.Kind == Kind.Mesh && p.R.name == "Canopy" && budget > 0 && !quiet)
+                {
+                    // The top of a tree comes down whole
+                    var top = new GameObject("Rubble");
+                    top.transform.SetParent(bin, false);
+                    top.transform.SetPositionAndRotation(p.Pos, p.Rot);
+                    top.transform.localScale = p.R.transform.lossyScale;
+                    top.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
+                    top.AddComponent<MeshRenderer>().sharedMaterials = p.R.sharedMaterials;
+                    var b = p.Mesh.bounds;
+                    var box = top.AddComponent<BoxCollider>();
+                    box.center = b.center;
+                    box.size = Vector3.Scale(b.size, new Vector3(0.6f, 0.9f, 0.6f));
+                    Hide(p);
+                    AddLoose(top, p.Longest, Random.insideUnitSphere);
+                    budget--;
+                    continue;
+                }
                 if (p.Leaf || p.Kind == Kind.Mesh || p.Longest < 0.25f) { Hide(p); continue; }
                 if (p.Glass) { Smash(p, Vector3.down, panes-- > 0 ? 4 : 0); continue; }
 
@@ -889,6 +907,9 @@ namespace OfficeSupply
         {
             Vector3 middle = k.transform.position + Vector3.up * 0.5f;
             FarCar.TakeApart(k);
+            foreach (var r in k.GetComponentsInChildren<MeshRenderer>())
+                if (k.isCar && r.name == "Body" && r.TryGetComponent<MeshFilter>(out var f) && f.sharedMesh != null && f.sharedMesh.subMeshCount > 1)
+                    ModelShapes.Split(r, p => p.y > 0.97f ? 0 : p.z > 0.75f ? 1 : p.z < -1.1f ? 2 : p.x < 0f ? 3 : 4);      // roof, bonnet, boot and sides
             foreach (var r in k.GetComponentsInChildren<MeshRenderer>())
             {
                 if (r.GetComponent<TextMesh>() != null) continue;

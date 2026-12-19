@@ -76,6 +76,7 @@ namespace OfficeSupply
             var sofa = Palette.Get("LobbySofa", new Color(0.2f, 0.22f, 0.28f), 0.3f);
             foreach (float x in new[] { -13f, -9f })
             {
+                if (ModelShapes.Has("Sofa")) { ModelShapes.Furniture(t, "Sofa", new Vector3(x, 0f, 6f), 0f, new Vector3(1.2f, 1f, 1f), ("Sofa", sofa)); continue; }
                 Box(t, "Sofa", new Vector3(x, 0.25f, 6f), new Vector3(2.4f, 0.5f, 0.9f), sofa);
                 Box(t, "SofaBack", new Vector3(x, 0.65f, 5.65f), new Vector3(2.4f, 0.6f, 0.2f), sofa, false);
             }
