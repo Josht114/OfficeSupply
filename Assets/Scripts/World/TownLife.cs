@@ -49,6 +49,7 @@ namespace OfficeSupply
             public Transform T;
             public Collider Solid;
             public WalkAnimator Anim;
+            public ReadyMadeBody Body;
             public GameObject Model;
             public int Came, Going;                     // path points
             public bool Crossing;
@@ -145,7 +146,7 @@ namespace OfficeSupply
                 go.name = "Person " + i.ToString("00");
                 var p = new Person
                 {
-                    Index = i, T = go.transform, Solid = go.GetComponent<Collider>(), Anim = go.GetComponent<WalkAnimator>(),
+                    Index = i, T = go.transform, Solid = go.GetComponent<Collider>(), Anim = go.GetComponent<WalkAnimator>(), Body = go.GetComponent<ReadyMadeBody>(),
                     Model = go.transform.Find("Model").gameObject, Walk = 1.1f + (float)rng.NextDouble() * 0.6f,
                 };
                 // Somewhere along the pavements, every metre as likely as the next
@@ -225,8 +226,13 @@ namespace OfficeSupply
                 else Stroll(p, Time.deltaTime);
                 Fall(p, Time.deltaTime);
                 // Nobody needs to see every button from the other end of town
-                bool seen = cam == null || (cam.transform.position - p.T.position).sqrMagnitude < 110f * 110f;
-                if (p.Model.activeSelf != seen) p.Model.SetActive(seen);
+                bool seen = cam == null || (cam.transform.position - p.T.position).sqrMagnitude < 85f * 85f;
+                if (p.Model.activeSelf != seen)
+                {
+                    p.Model.SetActive(seen);
+                    p.Anim.enabled = seen;                  // or swing their arms and legs
+                    if (p.Body != null) p.Body.enabled = seen;
+                }
             }
             foreach (var c in cars)
             {

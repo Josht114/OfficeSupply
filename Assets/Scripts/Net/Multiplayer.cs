@@ -71,6 +71,7 @@ namespace OfficeSupply
             Pickups.Begin(control);
             Vendors.Begin(control);
             CharacterPicker.Begin(control);
+            Economy.Begin();
         }
 
         void Begin(VehicleControl vehicleControl, TownLife townLife)

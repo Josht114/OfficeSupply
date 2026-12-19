@@ -16,7 +16,7 @@ namespace OfficeSupply
             "V  melee weapon, again for the next   ·   Click  swing\n" +
             "Click  fire   ·   Right-click  aim   ·   R  reload\n" +
             "Esc  free cursor   ·   Click  recapture\n" +
-            "M  play with friends   ·   H  hide this panel";
+            "M  play with friends   ·   H  hide this panel   ·   F3  frame rate";
 
         static string PadText()
         {

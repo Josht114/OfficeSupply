@@ -76,7 +76,7 @@ namespace OfficeSupply
             if (cam != null)
                 foreach (var s in sellers)
                 {
-                    bool seen = (s.Counter - cam.transform.position).sqrMagnitude < 60f * 60f;
+                    bool seen = (s.Counter - cam.transform.position).sqrMagnitude < 35f * 35f;
                     if (s.Model.activeSelf != seen) s.Model.SetActive(seen);
                 }
 

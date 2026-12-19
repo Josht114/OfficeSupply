@@ -888,6 +888,7 @@ namespace OfficeSupply
         void Wreck(Knockable k, Vector3 push)
         {
             Vector3 middle = k.transform.position + Vector3.up * 0.5f;
+            FarCar.TakeApart(k);
             foreach (var r in k.GetComponentsInChildren<MeshRenderer>())
             {
                 if (r.GetComponent<TextMesh>() != null) continue;

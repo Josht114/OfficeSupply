@@ -56,6 +56,7 @@ namespace OfficeSupply
 
         /// <summary>For menus, which work while the game itself is blocked: left or right, and choosing.</summary>
         public static float MenuStep => Mathf.Clamp(KeyboardMouse.Move.x + Pad.LeftStick.x + Pad.DpadX, -1f, 1f);
+        public static bool ShowRatePressed => KeyboardMouse.ShowRatePressed;
         public static float MenuStepUp => Mathf.Clamp(KeyboardMouse.Move.y + Pad.LeftStick.y + Pad.DpadY, -1f, 1f);
         public static bool MenuBackPressed => KeyboardMouse.InteractPressed || KeyboardMouse.ReleaseCursorPressed || Pad.EastPressed;
         public static bool MenuConfirmPressed => KeyboardMouse.ConfirmPressed || KeyboardMouse.JumpPressed || Pad.SouthPressed;
@@ -181,6 +182,7 @@ namespace OfficeSupply
             public static bool MenuPressed => Input.GetKeyDown(KeyCode.M);
             public static bool ClickPressed => Input.GetMouseButtonDown(0);
             public static bool ToggleHelpPressed => Input.GetKeyDown(KeyCode.H);
+            public static bool ShowRatePressed => Input.GetKeyDown(KeyCode.F3);
             public static bool InteractPressed => Input.GetKeyDown(KeyCode.E);
             public static bool Brake => Input.GetKey(KeyCode.Space);
             public static bool FirePressed => Input.GetMouseButtonDown(0);
@@ -224,6 +226,7 @@ namespace OfficeSupply
             public static bool MenuPressed => K != null && K.mKey.wasPressedThisFrame;
             public static bool ClickPressed => M != null && M.leftButton.wasPressedThisFrame;
             public static bool ToggleHelpPressed => K != null && K.hKey.wasPressedThisFrame;
+            public static bool ShowRatePressed => K != null && K.f3Key.wasPressedThisFrame;
             public static bool InteractPressed => K != null && K.eKey.wasPressedThisFrame;
             public static bool Brake => K != null && K.spaceKey.isPressed;
             public static bool FirePressed => M != null && M.leftButton.wasPressedThisFrame;
@@ -255,6 +258,7 @@ namespace OfficeSupply
             public static bool MenuPressed => false;
             public static bool ClickPressed => false;
             public static bool ToggleHelpPressed => false;
+            public static bool ShowRatePressed => false;
             public static bool InteractPressed => false;
             public static bool Brake => false;
             public static bool FirePressed => false;

@@ -11,7 +11,7 @@ namespace OfficeSupply
     /// </summary>
     public class Pickups : MonoBehaviour
     {
-        const float ReturnAfter = 60f, Reach = 1.1f, SeenFrom = 90f;
+        const float ReturnAfter = 60f, Reach = 1.1f, SeenFrom = 60f;
 
         enum What { Weapon, Money, Armour }
 
